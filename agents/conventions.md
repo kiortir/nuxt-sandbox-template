@@ -57,6 +57,8 @@ shared/ — общий код клиента и сервера: HTTP-клиен�
 13. Один сегмент URL — один layer: `/api/users/**` → `layers/user`.
 14. Handler (`server/api/**`): `readBody` → `assertValid(schema, body)` (синхронно, без `await`) →
     метод сервиса (вернёт сущность) → `to<X>ResponseDto(...)` → вернуть DTO. Ошибки handler не ловит.
+    `assertValid` возвращает приведённое схемой значение (трансформации вроде yup-`trim`) —
+    в сервис прокидывайте его, а не исходный `body`.
 
 ## 4. Контракт ошибок
 
@@ -148,6 +150,9 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
   проходит.
 - `noUncheckedIndexedAccess` (включён Nuxt 4): `arr[0]` — `T | undefined`, нужен guard или `?.`.
 - В vitest `import.meta.url` — не `file://`; пути к файлам резолвить от `process.cwd()`.
+- `mkdirSync(..., { recursive: true })` на пути внутри `/proc` не падает, а крутится
+  (воркер теста висит на 100% CPU): «сломанный» путь для тестов фабрик брать вне procfs —
+  например не-writable каталог → быстрый `ConnectionFailed` из libsql.
 - `registerEndpoint`: реестр читается с конца; хендлер без `method` матчит любой метод
   (per-test GET-override перехватит POST); методы — верхним регистром (`'GET'`); динамические
   пути (`/api/notes/:id`) не матчатся — регистрируйте точный URL.
@@ -172,6 +177,8 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
     на подмножестве конструкций обоих диалектов (text, integer, boolean, timestamp; RETURNING
     можно; jsonb, массивы, native enum, serial — нельзя) и обязана совпадать содержимо:
     изменил одну — измени вторую. Выбор адаптера — по конфигу; сервисы и клиент не меняются.
+    Шаблон sqlite-only: postgres в зависимостях и конфиге не установлен — это правило-образец,
+    какой диалект добавлять и как, решает автор клонированного шаблона.
 34. Миграции — `corepack yarn db:generate` (`drizzle-kit generate`) →
     `infrastructure/migrations/sqlite/` (SQL в git). Применяются автоматически при старте
     сервера: nitro-плагин слоя (`server/plugins/migrations.ts`) зовёт `migrate()` из
