@@ -2,7 +2,10 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 // Навигация по доменам: новый домен добавляет сюда свой пункт.
-const links: NavigationMenuItem[] = [{ label: 'Пользователи', to: '/users' }]
+const links: NavigationMenuItem[] = [
+  { label: 'Пользователи', to: '/users' },
+  { label: 'Заметки', to: '/notes' },
+]
 </script>
 
 <template>
