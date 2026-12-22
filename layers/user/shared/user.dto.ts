@@ -3,8 +3,8 @@ import * as yup from 'yup'
 
 /** Request: тип выводится из схемы — схема единственный источник истины. */
 export const createUserSchema = yup.object({
-  email: yup.string().email().required(),
-  name: yup.string().min(2).required(),
+  email: yup.string().required('Обязательное поле').email('Некорректный email'),
+  name: yup.string().required('Обязательное поле').min(2, 'Минимум 2 символа'),
 })
 export type CreateUserRequestDto = yup.InferType<typeof createUserSchema>
 
