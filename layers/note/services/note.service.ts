@@ -39,7 +39,10 @@ export function createNoteService(repo: NoteRepository) {
 }
 
 /** Сервис на реальном соединении: адаптер выбирается по конфигу БД. */
+let runtimeService: ReturnType<typeof createNoteService> | undefined
+
 export async function createRuntimeNoteService(): Promise<ReturnType<typeof createNoteService>> {
-  const db = await getNoteDb()
-  return createNoteService(createDrizzleNoteRepository(db))
+  // Соединение — синглтон; сервис с адаптером над ним тоже создаётся один раз.
+  runtimeService ??= createNoteService(createDrizzleNoteRepository(await getNoteDb()))
+  return runtimeService
 }

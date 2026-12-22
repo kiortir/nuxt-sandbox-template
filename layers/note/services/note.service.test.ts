@@ -1,7 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Note } from '#layers/note/domain/note.model'
 import type { NoteRepository } from '#layers/note/domain/note.port'
-import { createNoteService } from './note.service'
+import { createNoteService, createRuntimeNoteService } from './note.service'
+
+const runtimeMocks = vi.hoisted(() => ({
+  getNoteDb: vi.fn(),
+  createDrizzleNoteRepository: vi.fn(),
+}))
+
+// Пути — строка-в-строку с импортами в note.service.ts, иначе мок не сработает.
+vi.mock('#layers/note/infrastructure/db', () => ({ getNoteDb: runtimeMocks.getNoteDb }))
+vi.mock('#layers/note/infrastructure/note.drizzle.repository', () => ({
+  createDrizzleNoteRepository: runtimeMocks.createDrizzleNoteRepository,
+}))
 
 function createFakeRepo(notes: Note[], createdInputs: Omit<Note, 'id'>[] = []): NoteRepository {
   return {
@@ -63,5 +74,25 @@ describe('createNoteService', () => {
       statusCode: 404,
       data: { code: 'NOT_FOUND' },
     })
+  })
+})
+
+describe('createRuntimeNoteService', () => {
+  beforeEach(() => {
+    runtimeMocks.getNoteDb.mockReset()
+    runtimeMocks.createDrizzleNoteRepository.mockReset()
+  })
+
+  it('кэшируется: соединение и адаптер создаются один раз', async () => {
+    const repo = { getAll: vi.fn(), findById: vi.fn(), create: vi.fn(), delete: vi.fn() }
+    runtimeMocks.getNoteDb.mockResolvedValue({ marker: 'db' })
+    runtimeMocks.createDrizzleNoteRepository.mockReturnValue(repo)
+
+    const a = await createRuntimeNoteService()
+    const b = await createRuntimeNoteService()
+
+    expect(runtimeMocks.getNoteDb).toHaveBeenCalledTimes(1)
+    expect(runtimeMocks.createDrizzleNoteRepository).toHaveBeenCalledTimes(1)
+    expect(b).toBe(a)
   })
 })
