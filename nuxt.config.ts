@@ -14,7 +14,6 @@ export default defineNuxtConfig({
     },
     // БД для БД-доменов (слой note). Server-side, в браузер не попадает.
     db: {
-      driver: 'sqlite', // NUXT_DB_DRIVER=sqlite|postgres
       databaseUrl: 'file:.data/app.db', // NUXT_DATABASE_URL
     },
   },

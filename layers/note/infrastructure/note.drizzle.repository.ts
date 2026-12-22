@@ -1,6 +1,6 @@
-// layers/note/infrastructure/note.drizzle.repository.ts — sqlite-ветка репозитория (drizzle).
-// Пара postgres-ветки — note.drizzle.postgres.repository.ts; запросы ограничены подмножеством
-// обоих диалектов (см. §12 конвенций): пары обязаны совпадать содержимо.
+// layers/note/infrastructure/note.drizzle.repository.ts — sqlite-репозиторий (drizzle).
+// Другой диалект — добавьте пару <name>.drizzle.<dialect>.repository.ts с теми же запросами;
+// конструкции держите на подмножестве обоих диалектов (см. §12 конвенций).
 import { desc, eq } from 'drizzle-orm'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import { v7 as uuidv7 } from 'uuid'

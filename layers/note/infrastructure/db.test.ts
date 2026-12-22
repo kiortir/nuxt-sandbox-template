@@ -12,23 +12,13 @@ describe('createNoteDb', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('sqlite: создаёт родительский каталог файла и выполняет запрос', async () => {
+  it('создаёт родительский каталог файла sqlite и выполняет запрос', async () => {
     const dbPath = resolve(dir, 'nested/x.db')
 
-    const instance = await createNoteDb({ driver: 'sqlite', databaseUrl: `file:${dbPath}` })
+    const db = await createNoteDb({ databaseUrl: `file:${dbPath}` })
 
-    expect(instance.driver).toBe('sqlite')
-    if (instance.driver !== 'sqlite') {
-      throw new Error('ожидали sqlite-ветку объединения')
-    }
-    await instance.db.run(sql`select 1`)
+    await db.run(sql`select 1`)
     // Файл появился, а родительский каталог создала фабрика (Review Focus 1).
     expect(existsSync(dbPath)).toBe(true)
-  })
-
-  it('postgres: пустой databaseUrl бросает понятную ошибку', async () => {
-    await expect(createNoteDb({ driver: 'postgres', databaseUrl: '' })).rejects.toThrow(
-      /NUXT_DATABASE_URL/,
-    )
   })
 })

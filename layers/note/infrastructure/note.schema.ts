@@ -1,6 +1,6 @@
-// layers/note/infrastructure/note.schema.ts — sqlite-ветка схемы (drizzle).
-// Пара postgres-ветки — note.schema.postgres.ts; конструкции ограничены подмножеством
-// обоих диалектов (см. §12 конвенций): пары обязаны совпадать содержимо.
+// layers/note/infrastructure/note.schema.ts — sqlite-схема (drizzle).
+// Другой диалект — добавьте пару <name>.schema.<dialect>.ts с теми же колонками; конструкции
+// держите на подмножестве обоих диалектов (см. §12 конвенций).
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 export const notes = sqliteTable('notes', {

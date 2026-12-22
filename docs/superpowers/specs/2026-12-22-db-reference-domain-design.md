@@ -1,6 +1,9 @@
 # Дизайн: референс-домен с реальной БД (Drizzle, libsql/postgres)
 
 Дата: 2026-12-22. Статус: согласован с владельцем шаблона (развилки решены).
+Обновление 2026-12-22: владелец убрал postgres из шаблона («автор сам решит, что делать
+после клонирования шаблона») — в шаблоне только sqlite; правило «пар по диалектам»
+сохранено в конвенциях как образец на случай добавления второго диалекта.
 
 ## Замысел и зачем
 
@@ -13,8 +16,8 @@
 
 - Drizzle ORM как единственный способ доступа к БД; код — только в `infrastructure/` слоя.
 - Sqlite по умолчанию (@libsql/client, файл `.data/app.db`).
-- Репозиторий переключается на postgres конфигом (`NUXT_DB_DRIVER`, `NUXT_DATABASE_URL`);
-  схема и запросы — один код, только конструкции, валидные в обоих диалектах.
+- Sqlite-конфиг: `NUXT_DATABASE_URL`. Второй диалект в шаблон не входит (решение владельца);
+  правило «пар по диалектам» остаётся в конвенциях как образец на случай добавления.
 - PK — uuidv7, генерация в репозитории.
 - Новый демо-раздел: слой `layers/note` + клиентская feature `app/features/notes`,
   страница `/notes`, пункт в навигации layout'а.
@@ -26,7 +29,7 @@
 ## Не-цели
 
 - `users` остаётся на моках — это отдельный референс (демо-режим `NUXT_PUBLIC_MOCKS`).
-- Postgres в CI не гоняем: тесты репозитория — на in-memory sqlite.
+- Второй диалект (postgres) не входит в шаблон: тесты репозитория — на in-memory sqlite.
 - В демо нет транзакций, связей между таблицами, пагинации, поиска.
 - Флаг `mocks` на БД-домены не влияет: они всегда ходят в реальную БД.
 
@@ -40,7 +43,7 @@
 
 - Yarn 4.19 с отключёнными build-скриптами: все новые зависимости должны
   ставиться без компиляции. libsql — прекомпилированные platform-пакеты,
-  `postgres` и `uuid` — чистый JS.
+  drizzle и uuid — чистый JS.
 - Vitest (`environment: 'nuxt'`) не монтирует серверные роуты layers — сервис
   тестируем через фейковый порт, drizzle-репозиторий — напрямую на `:memory:`.
 - Границы слоя: `layers/note` регистрируется в `eslint.config.mjs` через
@@ -59,23 +62,22 @@
    `drizzle-kit generate` и лежат в слое; при старте сервера nitro-плагин
    применяет их. Для песочницы — ноль ручных шагов. Альтернатива — ручной
    `drizzle-kit push` — отклонена: лишний шаг, о котором легко забыть.
-3. **Postgres — postgres.js, зависимость сразу.** Чистый JS, ставится вместе с
-   остальными, чтобы переключение было только конфигом, без установки пакетов.
+3. **Postgres — postgres.js (решение отменено владельцем 2026-12-22).** Сначала планировали
+   ставить зависимость сразу; убрано — автор клона добавит диалект сам по образцу пар (§12).
 
 ## Ключевые решения
 
-- **Конфиг (server-side, не public):** `runtimeConfig.db = { driver: 'sqlite',
-databaseUrl: '' }`; env `NUXT_DB_DRIVER=sqlite|postgres`,
-  `NUXT_DATABASE_URL` (для sqlite по умолчанию `file:.data/app.db`).
-- **Схема/репозитории per-layer, парами по диалектам:** у drizzle нет кросс-диалектной схемы by
-  design — `pgTable` и `sqliteTable` несовместимы типами, единый Table builder не планируется
-  (обсуждения drizzle #5269, #5385). Поэтому схема и репозиторий живут парами
-  (`note.schema.ts` + `note.schema.postgres.ts`, `note.drizzle.repository.ts` +
-  `note.drizzle.postgres.repository.ts`), написанными на подмножестве конструкций и обязанными
-  совпадать содержимо. Фабрика соединения `db.ts` возвращает дискриминированное объединение
-  `{ driver, db }`; выбор адаптера — в сервисе. Фабрика — ленивый module-level singleton:
-  соединение/пул создаётся один раз на процесс, не на запрос; репозиторий принимает `db`
-  параметром, в тестах подставляют `:memory:`.
+- **Конфиг (server-side, не public):** `runtimeConfig.db = { databaseUrl: 'file:.data/app.db' }`;
+  env `NUXT_DATABASE_URL`.
+- **Правило «пар по диалектам» (образец на случай второго диалекта, в шаблоне только
+  sqlite):** у drizzle нет кросс-диалектной схемы by design — `pgTable` и `sqliteTable`
+  несовместимы типами, единый Table builder не планируется (обсуждения drizzle #5269, #5385).
+  При добавлении диалекта схема и репозиторий заводятся парами (`<name>.schema.ts` +
+  `<name>.schema.<dialect>.ts`, `<name>.drizzle.repository.ts` +
+  `<name>.drizzle.<dialect>.repository.ts`), написанными на подмножестве конструкций и
+  обязанными совпадать содержимо; выбор адаптера — по конфигу. Фабрика соединения `db.ts` —
+  ленивый module-level singleton: соединение создаётся один раз на процесс, не на запрос;
+  репозиторий принимает `db` параметром, в тестах подставляют `:memory:`.
 - **PK:** `v7` из `uuid` (`import { v7 as uuidv7 } from 'uuid'`) в репозитории при create;
   колонка `text` (в postgres — тоже text, а не native uuid: генерация в приложении, а не в СУБД).
 - **Структура слоя (единый расклад для users и note):** `services/` — на уровне слоя
@@ -101,26 +103,27 @@ databaseUrl: '' }`; env `NUXT_DB_DRIVER=sqlite|postgres`,
 
 1. ORM — drizzle; другой доступ к БД и «голый» SQL запрещены; drizzle-код —
    только в `infrastructure/` слоя.
-2. Драйверы: sqlite = `@libsql/client` (по умолчанию), postgres = `postgres`;
-   переключение только конфигом (`NUXT_DB_DRIVER`, `NUXT_DATABASE_URL`); соединение —
-   фабрика `infrastructure/db.ts` (дискриминированное объединение `{ driver, db }`) —
-   ленивый module-level singleton (пул postgres создаётся один раз, не на запрос);
-   репозиторий принимает `db` параметром (тесты — `:memory:`).
-3. Схема и репозиторий — парами по диалектам (`<name>.schema.ts` + `<name>.schema.postgres.ts`,
-   `<name>.drizzle.repository.ts` + `<name>.drizzle.postgres.repository.ts`): у drizzle нет
-   кросс-диалектной схемы by design. Пары пишутся только на подмножестве конструкций обоих
-   диалектов (text, integer, boolean, timestamp; RETURNING можно) и обязаны совпадать:
-   изменил одну — измени вторую. Нельзя: jsonb, массивы, native enum, serial.
+2. Драйвер: sqlite = `@libsql/client` (шаблон поставляется только с ним); URL — только
+   конфигом (`NUXT_DATABASE_URL`, по умолчанию `file:.data/app.db`). Соединение —
+   фабрика `infrastructure/db.ts` — ленивый module-level singleton (одно соединение
+   на процесс, не на запрос); репозиторий принимает `db` параметром (тесты — `:memory:`).
+3. Если появится второй диалект — схема и репозиторий заводятся парами
+   (`<name>.schema.ts` + `<name>.schema.<dialect>.ts`, `<name>.drizzle.repository.ts` +
+   `<name>.drizzle.<dialect>.repository.ts`): у drizzle нет кросс-диалектной схемы by design.
+   Пары пишутся только на подмножестве конструкций обоих диалектов (text, integer, boolean,
+   timestamp; RETURNING можно) и обязаны совпадать: изменил одну — измени вторую. Нельзя:
+   jsonb, массивы, native enum, serial. Пока диалект один, конструкции всё равно держи
+   на этом подмножестве.
 4. PK — uuidv7, генерируется в репозитории (`import { v7 as uuidv7 } from 'uuid'`),
    колонка text.
-5. Миграции — `drizzle-kit generate` (скрипты `db:generate`, `db:generate:postgres`) →
-   `infrastructure/migrations/{sqlite,postgres}/` (SQL в git).
+5. Миграции — `drizzle-kit generate` (скрипт `db:generate`) →
+   `infrastructure/migrations/sqlite/` (SQL в git).
 6. Миграции применяются автоматически при старте сервера (nitro-плагин слоя); служебная
    таблица — штатная `__drizzle_migrations` drizzle (решение исполнителя: одна на БД;
    per-layer имена — только если появятся два БД-слоя и возникнет конфликт); в docker
    папку миграций копирует Dockerfile.
-7. Тесты репозитория — in-memory sqlite с теми же миграциями; postgres-репозиторий
-   покрывают typecheck и ручной smoke; postgres в CI не гоняется.
+7. Тесты репозитория — in-memory sqlite с теми же миграциями. Второй диалект, если добавят,
+   в CI не гоняют: покрывают typecheck и ручным smoke.
 8. Файл sqlite — `.data/app.db` (gitignored); в docker — volume.
 9. Флаг `NUXT_PUBLIC_MOCKS` на БД-домены не влияет: они всегда используют
    реальную БД.
@@ -132,7 +135,7 @@ databaseUrl: '' }`; env `NUXT_DB_DRIVER=sqlite|postgres`,
   (`drizzle-kit` out-каталог); имя таблицы миграций — решено: штатная
   `__drizzle_migrations` drizzle, одна на БД (пересмотреть при втором БД-слое).
 - Точная схема страницы `/notes` — по образцу `/users`.
-- README-раздел «База данных»: локальный postgres одной командой `docker run`,
-  volume для `.data`, пример `.env`.
+- README-раздел «База данных»: env `NUXT_DATABASE_URL`, volume для `.data`; как добавить
+  второй диалект — по §12.
 - Проверка, что libsql-бинарник попадает в `.output` при `yarn build`
   (docker build — ручная проверка, в CI нет).
