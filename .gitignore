@@ -1,0 +1,27 @@
+# Nuxt dev/build outputs
+.nuxt
+.output
+.data
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Yarn (nodeLinker: node-modules) — в репо остаётся только .yarnrc.yml
+.yarn/*
+!.yarnrc.yml
+
+# Misc
+.DS_Store
+.idea
