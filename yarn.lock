@@ -7624,6 +7624,8 @@ __metadata:
     pinia: "npm:^4.1.1"
     typescript: "npm:~6.0.3"
     vitest: "npm:^5.1.2"
+    vue: "npm:^3.5.48"
+    vue-router: "npm:^5.7.6"
     vue-tsc: "npm:^3.4.4"
     yup: "npm:^1.7.1"
   languageName: unknown
@@ -10339,7 +10341,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vue-router@npm:^5.5.3":
+"vue-router@npm:^5.5.3, vue-router@npm:^5.7.6":
   version: 5.7.6
   resolution: "vue-router@npm:5.7.6"
   dependencies:
@@ -10391,7 +10393,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vue@npm:^3.4.5, vue@npm:^3.5.46":
+"vue@npm:^3.4.5, vue@npm:^3.5.46, vue@npm:^3.5.48":
   version: 3.5.48
   resolution: "vue@npm:3.5.48"
   dependencies:
