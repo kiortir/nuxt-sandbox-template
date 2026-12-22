@@ -1,0 +1,11 @@
+// layers/note/server/api/notes/index.post.ts
+import { createNoteSchema, type CreateNoteRequestDto } from '#layers/note/shared/note.dto'
+import { createRuntimeNoteService, toNoteResponseDto } from '#layers/note/services/note.service'
+
+export default defineEventHandler(async (event) => {
+  const body = await readBody<CreateNoteRequestDto>(event)
+  assertValid(createNoteSchema, body) // невалидно → 400 { code: 'VALIDATION', fields }
+  const service = await createRuntimeNoteService()
+  const note = await service.createNote(body)
+  return toNoteResponseDto(note)
+})
