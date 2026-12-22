@@ -13,7 +13,7 @@ export function createMockUserRepository(): UserRepository {
       return structuredClone(users)
     },
     async findByEmail(email) {
-      return users.find(u => u.email === email) ?? null
+      return users.find((u) => u.email === email) ?? null
     },
     async create(input) {
       const user: User = { ...input, id: crypto.randomUUID() }

@@ -25,3 +25,6 @@ logs
 # Misc
 .DS_Store
 .idea
+
+# Husky runtime (генерируется `husky` на yarn install)
+.husky/_

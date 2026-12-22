@@ -13,8 +13,7 @@ export function useUserActions() {
       const user = await repo.create(input)
       toast.add({ title: 'Пользователь создан', color: 'success' })
       return { ok: true, data: user }
-    }
-    catch (e) {
+    } catch (e) {
       toast.add({
         title: 'Не удалось создать пользователя',
         description: toErrorMessage(e),

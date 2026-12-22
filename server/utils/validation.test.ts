@@ -9,13 +9,12 @@ const schema = yup.object({
 })
 
 /** Ловит брошенную ошибку и оставляет то, что уходит в ответ клиенту. */
-function validate(data: unknown): { statusCode?: number, data?: unknown } | undefined {
+function validate(data: unknown): { statusCode?: number; data?: unknown } | undefined {
   try {
     assertValid(schema, data)
     return undefined
-  }
-  catch (e) {
-    const { statusCode, data: payload } = e as { statusCode?: number, data?: unknown }
+  } catch (e) {
+    const { statusCode, data: payload } = e as { statusCode?: number; data?: unknown }
     return { statusCode, data: payload }
   }
 }

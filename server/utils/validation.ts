@@ -8,10 +8,9 @@ import type { AnySchema, ValidationError } from 'yup'
 export function assertValid<T>(schema: AnySchema<T>, data: unknown): asserts data is T {
   try {
     schema.validateSync(data, { abortEarly: false })
-  }
-  catch (e) {
+  } catch (e) {
     const err = e as ValidationError
-    const fields = Object.fromEntries(err.inner.map(i => [i.path, i.message]))
+    const fields = Object.fromEntries(err.inner.map((i) => [i.path, i.message]))
     throw createError({
       statusCode: 400,
       data: { code: 'VALIDATION', message: 'Некорректные данные', fields },

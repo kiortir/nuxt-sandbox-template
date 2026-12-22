@@ -14,16 +14,14 @@ export interface FieldError {
 }
 
 /** Результат мутации: ошибки до UI не долетают, UI смотрит на ok. */
-export type ActionResult<T>
-  = | { ok: true, data: T }
-    | { ok: false, errors?: FieldError[] }
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; errors?: FieldError[] }
 
 function asErrorData(value: unknown): ErrorData | undefined {
   if (typeof value !== 'object' || value === null) {
     return undefined
   }
   const { code, message } = value as ErrorData
-  return typeof code === 'string' && typeof message === 'string' ? value as ErrorData : undefined
+  return typeof code === 'string' && typeof message === 'string' ? (value as ErrorData) : undefined
 }
 
 /**

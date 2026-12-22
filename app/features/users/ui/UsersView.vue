@@ -25,45 +25,20 @@ async function onSubmit() {
 
 <template>
   <div class="flex flex-col gap-4">
-    <UForm
-      ref="form"
-      :schema="createUserSchema"
-      :state="state"
-      @submit="onSubmit"
-    >
-      <UFormField
-        label="Имя"
-        name="name"
-      >
+    <UForm ref="form" :schema="createUserSchema" :state="state" @submit="onSubmit">
+      <UFormField label="Имя" name="name">
         <UInput v-model="state.name" />
       </UFormField>
-      <UFormField
-        label="Email"
-        name="email"
-      >
+      <UFormField label="Email" name="email">
         <UInput v-model="state.email" />
       </UFormField>
-      <UButton type="submit">
-        Создать
-      </UButton>
+      <UButton type="submit"> Создать </UButton>
     </UForm>
 
-    <UAlert
-      v-if="errorMessage"
-      color="error"
-      :title="errorMessage"
-    />
-    <USkeleton
-      v-else-if="pending"
-      class="h-24 w-full"
-    />
+    <UAlert v-if="errorMessage" color="error" :title="errorMessage" />
+    <USkeleton v-else-if="pending" class="h-24 w-full" />
     <ul v-else>
-      <li
-        v-for="user in users"
-        :key="user.id"
-      >
-        {{ user.name }} — {{ user.email }}
-      </li>
+      <li v-for="user in users" :key="user.id">{{ user.name }} — {{ user.email }}</li>
     </ul>
   </div>
 </template>

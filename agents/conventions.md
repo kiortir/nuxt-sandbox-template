@@ -61,7 +61,7 @@ shared/ — общий код клиента и сервера: HTTP-клиен�
 15. Сервер бросает `createError({ statusCode, data: { code, message, fields? } })`.
     - `400 VALIDATION` — кидает `assertValid`, с `fields` (имя поля → сообщение);
     - `404 NOT_FOUND`, `403`, `409` с кодом сущности (`EMAIL_TAKEN` и подобными).
-    `message` — для человека, на русском: клиент показывает его как есть. Сообщения схем Yup — тоже.
+      `message` — для человека, на русском: клиент показывает его как есть. Сообщения схем Yup — тоже.
 16. Клиент читает контракт только через `toErrorData`, `toErrorMessage`, `toFieldErrors`,
     `getErrorStatus` из `#shared/api/errors`. `FetchError` не разбирать вручную: ofetch кладёт всё тело
     ответа Nitro в `error.data`, а контракт лежит в `error.data.data`.
@@ -98,11 +98,16 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 
 25. Границы — правило `no-restricted-imports` в непересекающихся блоках `files` в `eslint.config.mjs`.
     В flat config поздний блок заменяет раннее правило целиком, поэтому правило клиента повторено
-    в UI-блоке-надмножестве. Новый layer — `...layer('<name>')`.
+    в UI-блоке-надмножестве. Новый layer — `...layer('<name>')`. Форматирование — Prettier
+    (`.prettierrc.json`), `eslint-config-prettier` подключён последним блоком конфига: ESLint
+    стилем не управляет, разногласия разбираются `yarn prettier --write .`.
 
 ## 8. Готово, когда
 
 `yarn check` зелёный: lint + typecheck + tests. Частично выполненная задача — не готовая задача.
+
+Коммиты — Conventional Commits (`feat:`, `fix:`, `chore:`…): commit-msg хук гоняет commitlint,
+нестандартное сообщение коммит не пройдёт.
 
 ## 9. Чего не делать
 
@@ -115,19 +120,24 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 - Моки на клиенте (`if (import.meta.env.mocked) return fakeData`).
 - Изменение формулы DTO «на глаз»: поменял схему — поменял тип, тесты и `index.ts`.
 
-## 10. Проверенные факты (чтобы не наступать)
+## 10. Визуал и Nuxt UI
 
-- Проект создаётся из шаблона через `create-nuxt --template git:<путь до nuxt-sandbox-template>`
-  (команды — в README, «Создать проект из шаблона»). `create-nuxt` переименовывает пакет под
-  каталог, поэтому первый `yarn install` меняет в `yarn.lock` одну запись — её коммитят.
-- Yarn 4.19: build-скрипты пакетов по умолчанию отключены (`enableScripts: false`); шаблону
-  они не нужны. `npmMinimalAgeGate` = 1 день: версия, опубликованная меньше суток назад, даёт
-  YN0016 «All versions satisfying are quarantined» — берите предыдущую.
-- Предупреждения YN0002/YN0086 про опциональные peer-зависимости (`vite`, `rolldown`,
-  `@vue/compiler-dom`, `@vue/devtools-api`) при `yarn install` — норма.
+26. Визуальные изменения — каскадом, сверху вниз: настройки и конфиги Nuxt UI → глобальный CSS
+    (`app/assets/css/main.css`) — крайняя необходимость → кастомные компоненты.
+27. Если функциональность предполагает большой набор компонентов/стилей/canvas (дашборды,
+    вьюпорты) — предложи агенту ресёрч сторонних зависимостей, прежде чем писать своё.
+28. Library-first: для элемента интерфейса берём семантически корректный компонент Nuxt UI.
+    Layout — всегда: страницы рендерятся внутри `app/layouts/default.vue`; навигация по доменам —
+    `UHeader` + `UNavigationMenu` там (новый домен добавляет пункт в `links`), самописных меню нет.
+29. API-детали компонентов Nuxt UI (props, слоты, theme) агент берёт из официального MCP-сервера
+    `nuxt-ui` (remote `https://ui.nuxt.com/mcp`): `search-components` → `get-component` с секциями
+    (`usage`/`api`/`theme`), а не из памяти. Декларация сервера — секция MCP в `AGENTS.md`; конфиги
+    под харнесы лежат в репозитории (`.mcp.json`, `.cursor/mcp.json`, `opencode.json`).
+
+## 11. Проверенные факты (чтобы не наступать)
+
 - `ssr: false`: неизвестный `/api/*` отдаёт SPA-шелл HTML с 200, а не 404.
 - `POST`-handler возвращает 200; нужен 201 — `setResponseStatus(event, 201)` в handler.
-- `assertValid` — синхронная assertion-функция: `async` запрещён TypeScript'ом.
-- В Yup нет `isValidationError` — есть `ValidationError.isError(e)`.
-- Nuxt UI: поле формы — `UFormField`; `setErrors` не принимает `undefined`.
-- Автоимпорт `createError` доступен в сервисах и в тестах.
+- Предупреждение pre-commit «lint-staged could not find any staged files matching configured
+  tasks» при staged-файлах вне гло­бов (.editorconfig, Dockerfile, LICENSE) — норма, коммит
+  проходит.

@@ -16,7 +16,10 @@ describe('createUserService', () => {
   })
 
   it('createUser создаёт пользователя (happy path)', async () => {
-    const created = await createUserService().createUser({ email: 'new@example.com', name: 'Новый' })
+    const created = await createUserService().createUser({
+      email: 'new@example.com',
+      name: 'Новый',
+    })
 
     expect(created).toMatchObject({ email: 'new@example.com', name: 'Новый' })
     expect(created.id).not.toBe('')

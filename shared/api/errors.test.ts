@@ -27,10 +27,14 @@ describe('контракт ошибок', () => {
     })
     registerEndpoint('/api/__contract', {
       method: 'POST',
-      handler: () => new Response(body, { status: 409, headers: { 'content-type': 'application/json' } }),
+      handler: () =>
+        new Response(body, { status: 409, headers: { 'content-type': 'application/json' } }),
     })
 
-    const error = await apiPublic('/api/__contract', { method: 'POST', body: {} }).then(() => null, e => e)
+    const error = await apiPublic('/api/__contract', { method: 'POST', body: {} }).then(
+      () => null,
+      (e) => e,
+    )
 
     expect(error).toBeInstanceOf(FetchError)
     expect(getErrorStatus(error)).toBe(409)

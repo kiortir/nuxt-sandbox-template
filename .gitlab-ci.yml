@@ -1,0 +1,12 @@
+image: node:24-alpine
+
+stages: [check]
+
+check:
+  stage: check
+  variables:
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+  script:
+    - corepack enable
+    - corepack yarn install --immutable
+    - corepack yarn check

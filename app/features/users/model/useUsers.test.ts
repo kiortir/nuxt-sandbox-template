@@ -8,7 +8,12 @@ const mocks = vi.hoisted(() => ({ getAll: vi.fn() }))
 
 vi.mock('../api/user.repository', () => ({ useUserRepository: () => mocks }))
 
-const dto = (id: string): UserResponseDto => ({ id, email: `${id}@example.com`, name: id, createdAt: '2026-01-01T00:00:00.000Z' })
+const dto = (id: string): UserResponseDto => ({
+  id,
+  email: `${id}@example.com`,
+  name: id,
+  createdAt: '2026-01-01T00:00:00.000Z',
+})
 
 describe('useUsers', () => {
   beforeEach(() => {

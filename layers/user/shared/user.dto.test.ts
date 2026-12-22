@@ -15,7 +15,7 @@ describe('createUserSchema', () => {
       .catch((e: unknown) => e)
 
     expect(ValidationError.isError(result)).toBe(true)
-    const paths = ValidationError.isError(result) ? result.inner.map(i => i.path).sort() : []
+    const paths = ValidationError.isError(result) ? result.inner.map((i) => i.path).sort() : []
     expect(paths).toEqual(['email', 'name'])
   })
 })

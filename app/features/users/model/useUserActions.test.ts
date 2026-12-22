@@ -13,7 +13,12 @@ vi.mock('../api/user.repository', () => ({ useUserRepository: () => mocks }))
 // Автоимпорт (useToast) мокается только так: mockNuxtImport превращается в vi.mock реального модуля.
 mockNuxtImport('useToast', () => () => mocks.toast)
 
-const user: UserResponseDto = { id: 'user-1', email: 'anna@example.com', name: 'Анна', createdAt: '2026-01-01T00:00:00.000Z' }
+const user: UserResponseDto = {
+  id: 'user-1',
+  email: 'anna@example.com',
+  name: 'Анна',
+  createdAt: '2026-01-01T00:00:00.000Z',
+}
 
 /** Ошибка такой, какую ofetch делает из ответа Nitro: контракт вложен в data. */
 function validationError(): FetchError {
@@ -21,7 +26,11 @@ function validationError(): FetchError {
   Object.defineProperty(error, 'data', {
     value: {
       statusCode: 400,
-      data: { code: 'VALIDATION', message: 'Некорректные данные', fields: { email: 'Некорректный email' } },
+      data: {
+        code: 'VALIDATION',
+        message: 'Некорректные данные',
+        fields: { email: 'Некорректный email' },
+      },
     },
   })
   return error
@@ -47,7 +56,10 @@ describe('useUserActions', () => {
 
     const result = await useUserActions().createUser({ email: 'bad', name: 'Анна' })
 
-    expect(result).toEqual({ ok: false, errors: [{ name: 'email', message: 'Некорректный email' }] })
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ name: 'email', message: 'Некорректный email' }],
+    })
     expect(mocks.toast.add).toHaveBeenCalledWith({
       title: 'Не удалось создать пользователя',
       description: 'Некорректные данные',

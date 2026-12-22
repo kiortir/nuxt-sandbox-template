@@ -1,7 +1,8 @@
 // eslint.config.mjs
 import withNuxt from './.nuxt/eslint.config.mjs'
+import eslintConfigPrettier from 'eslint-config-prettier'
 
-const restrict = patterns => ({ 'no-restricted-imports': ['error', { patterns }] })
+const restrict = (patterns) => ({ 'no-restricted-imports': ['error', { patterns }] })
 
 const onlyDtos = {
   regex: 'layers/[^/]+/(domain|server|infrastructure)/',
@@ -12,7 +13,8 @@ const onlyDtos = {
 function layer(name) {
   const noRoot = {
     regex: '^[~@]{1,2}/',
-    message: '~/ и @/ внутри layer указывают на корневое приложение. Используй #layers/<name>/ или относительный путь.',
+    message:
+      '~/ и @/ внутри layer указывают на корневое приложение. Используй #layers/<name>/ или относительный путь.',
   }
   const onlyIndex = {
     regex: `^#layers/(?!${name}(?:/|$))(?!\\w+(?:/index(?:\\.ts)?|/)?$)`,
@@ -22,11 +24,29 @@ function layer(name) {
   const http = [`layers/${name}/server/api/**`]
   return [
     // Клиентский код слоя — только DTO и схемы
-    { files: client, rules: restrict([noRoot, onlyIndex, { regex: '(domain|server|infrastructure)/', message: onlyDtos.message }]) },
+    {
+      files: client,
+      rules: restrict([
+        noRoot,
+        onlyIndex,
+        { regex: '(domain|server|infrastructure)/', message: onlyDtos.message },
+      ]),
+    },
     // HTTP-адаптеры — только service
-    { files: http, rules: restrict([noRoot, onlyIndex, { regex: 'infrastructure/', message: 'server/api вызывает только service.' }]) },
+    {
+      files: http,
+      rules: restrict([
+        noRoot,
+        onlyIndex,
+        { regex: 'infrastructure/', message: 'server/api вызывает только service.' },
+      ]),
+    },
     // Всё остальное внутри слоя
-    { files: [`layers/${name}/**/*.{ts,vue}`], ignores: [...client, ...http], rules: restrict([noRoot, onlyIndex]) },
+    {
+      files: [`layers/${name}/**/*.{ts,vue}`],
+      ignores: [...client, ...http],
+      rules: restrict([noRoot, onlyIndex]),
+    },
   ]
 }
 
@@ -34,8 +54,11 @@ export default withNuxt(
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      'eqeqeq': ['error', 'always'],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      eqeqeq: ['error', 'always'],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
@@ -47,9 +70,14 @@ export default withNuxt(
     files: ['app/pages/**', 'app/components/**', 'app/features/*/ui/**'],
     rules: restrict([
       onlyDtos,
-      { regex: '/api/|\\.repository', message: 'Компонент получает состояние только через composable/actions.' },
+      {
+        regex: '/api/|\\.repository',
+        message: 'Компонент получает состояние только через composable/actions.',
+      },
       { regex: '#shared/api/http', message: '$fetch живёт только в repository.' },
     ]),
   },
   ...layer('user'),
+  // Prettier отвечает за форматирование — отключаем конфликтующие стилистические правила ESLint.
+  eslintConfigPrettier,
 )

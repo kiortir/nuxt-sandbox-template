@@ -16,11 +16,9 @@ export function useUsers() {
     error.value = null
     try {
       users.value = await repo.getAll()
-    }
-    catch (e) {
+    } catch (e) {
       error.value = e as Error
-    }
-    finally {
+    } finally {
       pending.value = false
     }
   }
