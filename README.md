@@ -25,11 +25,9 @@
 ```bash
 corepack enable
 yarn dlx create-nuxt@latest --template "gh:kiortir/nuxt-sandbox-template" \
-  --gitInit --packageManager yarn --no-modules ~/projects/my-app
-cd ~/projects/my-app && yarn dev   # http://localhost:3000 → редирект на /users
+  --gitInit --packageManager yarn --no-modules my-app
+cd my-app && yarn dev   # http://localhost:3000 → лендинг с карточками примеров
 ```
-
-Работает и с локальной копией: `--template "git:$HOME/projects/nuxt-sandbox-template"`.
 
 Подробности и нюансы — в разделе [«Создать проект из шаблона»](#создать-проект-из-шаблона).
 
@@ -63,52 +61,18 @@ corepack enable          # один раз: yarn 4 из поля packageManager
 yarn dlx create-nuxt@latest \
   --template "gh:kiortir/nuxt-sandbox-template" \
   --gitInit --packageManager yarn --no-modules \
-  ~/projects/my-app
+  my-app
 
-cd ~/projects/my-app
+cd my-app
 git branch -m main       # без init.defaultBranch создаётся master; коммита нет
 git add -A && git commit -m "Старт из nuxt-sandbox-template"
 yarn check               # lint + typecheck + tests — зелёный «из коробки»
-yarn dev                 # http://localhost:3000 → редирект на /users
+yarn dev                 # http://localhost:3000 → лендинг с карточками примеров
 yarn build && node .output/server/index.mjs
 ```
 
 `create-nuxt` разворачивает HEAD репозитория шаблона (незакоммиченные правки не попадают),
 переписывает `name` в `package.json` на slug каталога и ставит зависимости.
-
-**Для агентов и скриптов** — неинтерактивно, без установки и без git:
-
-```bash
-yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template" \
-  --no-gitInit --no-install --no-modules ~/projects/my-app
-```
-
-<details>
-<summary>Другие источники шаблона и нюансы <code>--template</code></summary>
-
-**Тот же `create-nuxt`, другой `--template`:**
-
-| `--template`                                                                                           | Что                                                                                                            |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `git:<путь>`                                                                                           | локальный репозиторий                                                                                          |
-| `https+git://git.example.com/group/nuxt-sandbox-template.git#main`                                     | любой git-репозиторий обычным `git clone` (права — учётные данные git); SSH: `ssh+git:git@host:group/repo.git` |
-| `https://git.example.com/group/nuxt-sandbox-template/-/archive/main/nuxt-sandbox-template-main.tar.gz` | tarball (ссылка «archive» в GitLab/GitHub)                                                                     |
-| `gh:kiortir/nuxt-sandbox-template`                                                                     | GitHub (этот шаблон)                                                                                           |
-
-После `#` — ветка или тег. Суффикс — `+git` **в конце** схемы (`https+git:`, а не `git+https:`):
-иначе значение ищется в реестре штатных шаблонов Nuxt и получается 404 — как и для пути
-без префикса провайдера.
-
-Замечания:
-
-- Флаги только `--gitInit` / `--no-gitInit`: `--gitInit false` разбирается как имя каталога.
-- Первый `yarn install` правит в `yarn.lock` одну запись — имя воркспейса под новый `name`;
-  зависимости не меняются. Закоммитьте lockfile (`yarn install --immutable` до этого не пройдёт).
-- `gh:` проверен на этом шаблоне (`github.com/kiortir/nuxt-sandbox-template`, HEAD `main`); git-форма —
-  на локальном bare-репозитории (`file+git://`), tarball — по HTTP на localhost; `https+git:`/`ssh+git:`
-  идут по тому же коду, но на реальном хосте не запускались.
-
-</details>
 
 После первого коммита шаблон больше не нужен: правила живут в репозитории проекта
 (`AGENTS.md`, `agents/conventions.md`, `eslint.config.mjs`).
@@ -117,12 +81,14 @@ yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template
 
 ```text
 app/
-  layouts/default.vue                  UHeader + UNavigationMenu; пункты — домены
+  layouts/default.vue                  UHeader (тайтл — name из package.json) + UNavigationMenu;
+                                       пункты — домены; контент — остаток вьюпорта, скролл внутри
   error.vue                            statusCode, сообщение, clearError на /
+  pages/index.vue                      лендинг: карточки-ссылки на оба примера
   pages/users.vue                      страница = <UsersView> в <UContainer> (только композиция)
   pages/notes.vue                      страница БД-домена (см. layers/note)
   features/users/
-    ui/UsersView.vue                   форма + список; знает только model и схемы
+    ui/UsersView.vue                   таблица + модалка создания; знает только model и схемы
     model/useUsers.ts                 чтение: pending / users / errorMessage
     model/useUserActions.ts           мутации: ActionResult + тост
     api/user.repository.ts             единственное место с $fetch
