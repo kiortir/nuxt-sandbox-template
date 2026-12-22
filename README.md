@@ -1,8 +1,35 @@
 # nuxt-sandbox-template
 
+[![CI](https://github.com/kiortir/nuxt-sandbox-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kiortir/nuxt-sandbox-template/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node](https://img.shields.io/badge/node-%3E%3D24-339933)
+![Nuxt](https://img.shields.io/badge/Nuxt-4-00DC82)
+![Yarn](https://img.shields.io/badge/Yarn-4.19-2C8EBB)
+
 Отправная точка для проектов-песочниц на Nuxt 4: упорядоченный каркас, эталонный вертикальный
 срез, моки как граждане первого класса и гейты, которые держат порядок, пока проект растёт.
 Лицензия — MIT (`LICENSE`).
+
+## Возможности
+
+- **Гексагональный домен-слой**: порт → сервис → адаптер; границы слоёв проверяет ESLint.
+- **Два эталонных среза**: `users` — мок-режим с фикстурами (`NUXT_PUBLIC_MOCKS`), `notes` —
+  настоящая БД (Drizzle + sqlite, авто-миграции при старте, PK uuidv7).
+- **Контракт ошибок и форм** — один и тот же на клиенте и сервере (Yup-схемы + DTO).
+- **Гейт `yarn check`**: ESLint-границы + typecheck (клиент **и** сервер, project references) + тесты.
+- **CI и Docker из коробки**: GitHub Actions + GitLab CI, образ с HEALTHCHECK и volume для БД.
+- **Готово для агентов**: `AGENTS.md` + конвенции + MCP-конфиги Nuxt UI.
+
+## Быстрый старт
+
+```bash
+corepack enable
+yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template" \
+  --gitInit --packageManager yarn --no-modules ~/projects/my-app
+cd ~/projects/my-app && yarn dev   # http://localhost:3000 → редирект на /users
+```
+
+Подробности и нюансы — в разделе [«Создать проект из шаблона»](#создать-проект-из-шаблона).
 
 Проверено исполнением на: Nuxt 4.7.1, Nuxt UI 4.13.3, Pinia 4.1.1, Drizzle ORM 0.45 +
 @libsql/client 0.18, Vitest 5.1.2, TypeScript 6.0.3 + vue-tsc 3.4.4, ESLint 10.17
@@ -54,6 +81,9 @@ yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template
   --no-gitInit --no-install --no-modules ~/projects/my-app
 ```
 
+<details>
+<summary>Другие источники шаблона и нюансы <code>--template</code></summary>
+
 **Если шаблон опубликован** — тот же `create-nuxt`, другой `--template`:
 
 | `--template`                                                                                           | Что                                                                                                            |
@@ -74,6 +104,8 @@ yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template
   зависимости не меняются. Закоммитьте lockfile (`yarn install --immutable` до этого не пройдёт).
 - Git-форма проверена на локальном bare-репозитории (`file+git://`), tarball — по HTTP на
   localhost; `https+git:`/`ssh+git:` и `gh:` идут по тому же коду, но на реальном хосте не запускались.
+
+</details>
 
 После первого коммита шаблон больше не нужен: правила живут в репозитории проекта
 (`AGENTS.md`, `agents/conventions.md`, `eslint.config.mjs`).
