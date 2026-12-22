@@ -182,10 +182,10 @@ commitlint (`commitlint.config.mjs`), нестандартное сообщен�
 
 ## Docker
 
-Сборка трёхстадийная (deps → build → runner на `node:24-alpine`, yarn через corepack). Рантайм —
+Сборка трёхстадийная (deps → build → runner на `node:24-slim`, yarn через corepack). Рантайм —
 только `.output` с Nitro node-сервером: при `ssr: false` наличие `server/api/**` всё равно требует
 node-сервера, статический хостинг не подходит. В образе есть HEALTHCHECK (встроенный `fetch` Node —
-curl в alpine нет): статус — `docker inspect --format '{{.State.Health.Status}}' <контейнер>`.
+curl в slim нет): статус — `docker inspect --format '{{.State.Health.Status}}' <контейнер>`.
 Переменные окружения — см. `.env.example`. Папка миграций слоёв копируется в образ
 (`migrations/note/`) — авто-миграции находят её при старте. Файл sqlite — volume:
 
@@ -199,7 +199,7 @@ docker run -p 3000:3000 -v "$PWD/.data:/app/.data" my-app   # http://localhost:3
 Оба файла гоняют `corepack yarn check` (lint + typecheck + tests) на каждый push в main и PR:
 
 - GitHub Actions: `.github/workflows/ci.yml` — Node берётся из `.node-version`.
-- GitLab CI: `.gitlab-ci.yml` — образ `node:24-alpine`.
+- GitLab CI: `.gitlab-ci.yml` — образ `node:24-slim`.
 
 Кэширование зависимостей намеренно не настроено — шаблон ставит простоту выше секунд CI.
 
@@ -229,7 +229,7 @@ app/features/users. Данные — мок-адаптер с фикстурам
 - Yarn 4.19: build-скрипты пакетов отключены по умолчанию (шаблону не нужны); версия пакета,
   опубликованная меньше суток назад, попадает под карантин (YN0016) — берите предыдущую.
 - Yarn 4 не энфорсит `engines`: версия Node закреплена `engines` в package.json, `.node-version`
-  и `node:24-alpine` в Dockerfile.
+  и `node:24-slim` в Dockerfile.
 - vitest `environment: 'nuxt'` не монтирует серверные роуты `layers/*` — компонентные тесты ходят
   через `registerEndpoint` (образец — `UsersView.test.ts`).
 - Предупреждения YN0002/YN0086 про опциональные peer-зависимости при `yarn install` — норма.
