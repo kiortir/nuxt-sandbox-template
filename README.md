@@ -24,10 +24,12 @@
 
 ```bash
 corepack enable
-yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template" \
+yarn dlx create-nuxt@latest --template "gh:kiortir/nuxt-sandbox-template" \
   --gitInit --packageManager yarn --no-modules ~/projects/my-app
 cd ~/projects/my-app && yarn dev   # http://localhost:3000 → редирект на /users
 ```
+
+Работает и с локальной копией: `--template "git:$HOME/projects/nuxt-sandbox-template"`.
 
 Подробности и нюансы — в разделе [«Создать проект из шаблона»](#создать-проект-из-шаблона).
 
@@ -59,7 +61,7 @@ corepack enable          # один раз: yarn 4 из поля packageManager
                          # (подменит глобальный yarn 1.22; альтернатива — corepack yarn <команда>)
 
 yarn dlx create-nuxt@latest \
-  --template "git:$HOME/projects/nuxt-sandbox-template" \
+  --template "gh:kiortir/nuxt-sandbox-template" \
   --gitInit --packageManager yarn --no-modules \
   ~/projects/my-app
 
@@ -84,14 +86,14 @@ yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template
 <details>
 <summary>Другие источники шаблона и нюансы <code>--template</code></summary>
 
-**Если шаблон опубликован** — тот же `create-nuxt`, другой `--template`:
+**Тот же `create-nuxt`, другой `--template`:**
 
 | `--template`                                                                                           | Что                                                                                                            |
 | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `git:<путь>`                                                                                           | локальный репозиторий                                                                                          |
 | `https+git://git.example.com/group/nuxt-sandbox-template.git#main`                                     | любой git-репозиторий обычным `git clone` (права — учётные данные git); SSH: `ssh+git:git@host:group/repo.git` |
 | `https://git.example.com/group/nuxt-sandbox-template/-/archive/main/nuxt-sandbox-template-main.tar.gz` | tarball (ссылка «archive» в GitLab/GitHub)                                                                     |
-| `gh:owner/nuxt-sandbox-template`                                                                       | GitHub                                                                                                         |
+| `gh:kiortir/nuxt-sandbox-template`                                                                     | GitHub (этот шаблон)                                                                                           |
 
 После `#` — ветка или тег. Суффикс — `+git` **в конце** схемы (`https+git:`, а не `git+https:`):
 иначе значение ищется в реестре штатных шаблонов Nuxt и получается 404 — как и для пути
@@ -102,8 +104,9 @@ yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template
 - Флаги только `--gitInit` / `--no-gitInit`: `--gitInit false` разбирается как имя каталога.
 - Первый `yarn install` правит в `yarn.lock` одну запись — имя воркспейса под новый `name`;
   зависимости не меняются. Закоммитьте lockfile (`yarn install --immutable` до этого не пройдёт).
-- Git-форма проверена на локальном bare-репозитории (`file+git://`), tarball — по HTTP на
-  localhost; `https+git:`/`ssh+git:` и `gh:` идут по тому же коду, но на реальном хосте не запускались.
+- `gh:` проверен на этом шаблоне (`github.com/kiortir/nuxt-sandbox-template`, HEAD `main`); git-форма —
+  на локальном bare-репозитории (`file+git://`), tarball — по HTTP на localhost; `https+git:`/`ssh+git:`
+  идут по тому же коду, но на реальном хосте не запускались.
 
 </details>
 
