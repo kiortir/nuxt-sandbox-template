@@ -18,6 +18,8 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:generate:postgres": "drizzle-kit generate --config drizzle.config.postgres.ts",
     "check": "yarn lint && yarn typecheck && yarn test"
   },
   "lint-staged": {
@@ -30,11 +32,15 @@
     ]
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "@nuxt/ui": "^4.13.3",
     "@pinia/nuxt": "^1.0.4",
+    "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "ofetch": "^1.5.1",
     "pinia": "^4.1.1",
+    "postgres": "^4.3.0",
+    "uuid": "^14.0.3",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6",
     "yup": "^1.7.1"
@@ -46,6 +52,7 @@
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.5.0",
     "@vue/test-utils": "^2.6.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "happy-dom": "^21.0.4",
