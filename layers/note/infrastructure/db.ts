@@ -20,9 +20,17 @@ export async function createNoteDb(config: NoteDbConfig): Promise<LibSQLDatabase
 
 // Ленивый module-level singleton: соединение создаётся один раз на процесс,
 // не на запрос; кэшируем промис, чтобы параллельные запросы не создали два клиента.
+// config — DI-шов для тестов; в рантайме вызывается без аргумента.
 let cached: Promise<LibSQLDatabase> | undefined
 
-export function getNoteDb(): Promise<LibSQLDatabase> {
-  cached ??= createNoteDb(useRuntimeConfig().db as NoteDbConfig)
+export function getNoteDb(
+  config: NoteDbConfig = useRuntimeConfig().db as NoteDbConfig,
+): Promise<LibSQLDatabase> {
+  // Сброс кэша при отказе: неудачная инициализация не должна отравлять синглтон
+  // навсегда — следующий вызов пробует создать соединение заново.
+  cached ??= createNoteDb(config).catch((error: unknown) => {
+    cached = undefined
+    throw error
+  })
   return cached
 }
