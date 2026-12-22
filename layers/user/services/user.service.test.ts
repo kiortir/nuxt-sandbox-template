@@ -7,8 +7,9 @@ describe('createUserService', () => {
     const users = await createUserService().listUsers()
 
     expect(users).toHaveLength(userFixtures.length)
-    expect(users[0]).toEqual(userFixtures[0])
-    expect(users[0].createdAt).toBeInstanceOf(Date)
+    const first = users[0]
+    expect(first).toEqual(userFixtures[0])
+    expect(first?.createdAt).toBeInstanceOf(Date)
   })
 
   it('createUser создаёт пользователя (happy path)', async () => {
