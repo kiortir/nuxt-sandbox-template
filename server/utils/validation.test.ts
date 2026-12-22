@@ -24,6 +24,12 @@ describe('assertValid', () => {
     expect(validate({ email: 'anna@example.com', name: 'Анна' })).toBeUndefined()
   })
 
+  it('возвращает приведённое схемой значение — трансформации доезжают до сервиса', () => {
+    const trimmed = yup.object({ name: yup.string().trim().required('Обязательное поле') })
+
+    expect(assertValid(trimmed, { name: '  Анна  ' })).toEqual({ name: 'Анна' })
+  })
+
   it('невалидные данные → 400 VALIDATION с ошибками по каждому полю', () => {
     expect(validate({ email: 'not-an-email' })).toEqual({
       statusCode: 400,

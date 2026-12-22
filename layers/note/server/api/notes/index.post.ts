@@ -4,8 +4,9 @@ import { createRuntimeNoteService, toNoteResponseDto } from '#layers/note/servic
 
 export default defineEventHandler(async (event) => {
   const body = await readBody<CreateNoteRequestDto>(event)
-  assertValid(createNoteSchema, body) // невалидно → 400 { code: 'VALIDATION', fields }
+  // assertValid возвращает приведённое схемой значение (trim) — в сервис идёт оно.
+  const input = assertValid(createNoteSchema, body) // невалидно → 400 { code: 'VALIDATION', fields }
   const service = await createRuntimeNoteService()
-  const note = await service.createNote(body)
+  const note = await service.createNote(input)
   return toNoteResponseDto(note)
 })

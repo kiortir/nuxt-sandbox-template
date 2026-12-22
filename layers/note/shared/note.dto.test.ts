@@ -45,4 +45,19 @@ describe('createNoteSchema', () => {
       expect(result.errors).toContain('Максимум 2000 символов')
     }
   })
+
+  it('title и content обрезаются по краям', async () => {
+    await expect(
+      createNoteSchema.validate({ title: '  Покупки  ', content: '  Молоко  ' }),
+    ).resolves.toEqual({ title: 'Покупки', content: 'Молоко' })
+  })
+
+  it('title из одних пробелов — «Обязательное поле»', async () => {
+    const result = await createNoteSchema.validate({ title: '   ' }).catch((e: unknown) => e)
+
+    expect(ValidationError.isError(result)).toBe(true)
+    if (ValidationError.isError(result)) {
+      expect(result.errors).toContain('Обязательное поле')
+    }
+  })
 })

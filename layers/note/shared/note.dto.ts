@@ -2,8 +2,10 @@ import * as yup from 'yup'
 
 /** Request: тип выводится из схемы — схема единственный источник истины. */
 export const createNoteSchema = yup.object({
-  title: yup.string().required('Обязательное поле').max(200, 'Максимум 200 символов'),
-  content: yup.string().max(2000, 'Максимум 2000 символов'),
+  // trim() — трансформация до валидации: строка из одних пробелов ловится required,
+  // а assertValid возвращает уже обрезанное значение (в сервис идёт оно).
+  title: yup.string().trim().required('Обязательное поле').max(200, 'Максимум 200 символов'),
+  content: yup.string().trim().max(2000, 'Максимум 2000 символов'),
 })
 export type CreateNoteRequestDto = yup.InferType<typeof createNoteSchema>
 
