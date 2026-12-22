@@ -18,25 +18,59 @@ TypeScript 6.0.3 + vue-tsc 3.4.4, ESLint 10.17 (`@nuxt/eslint` 1.17), Yarn 4.19 
 
 ## Создать проект из шаблона
 
-`nuxi init` и `create nuxt` не принимают локальный каталог как шаблон, поэтому — копия файлов:
+Проект создаётся через `create-nuxt` (`nuxi init` в Nuxt 4.7 больше не создаёт проекты).
+Все команды ниже проверены на этом шаблоне.
 
 ```bash
-# 1. Экспортировать отслеживаемые файлы (без .git, node_modules и артефактов)
-mkdir -p ~/projects/my-app
-git -C ~/projects/nuxt-sandbox-template archive HEAD | tar -x -C ~/projects/my-app
-cd ~/projects/my-app
-git init -b main
+corepack enable          # один раз: yarn 4 из поля packageManager
+                         # (подменит глобальный yarn 1.22; альтернатива — corepack yarn <команда>)
 
-# 2. Поставить и запустить
-corepack enable
-yarn install        # postinstall → nuxt prepare (генерирует .nuxt)
-yarn dev            # http://localhost:3000 → редирект на /users
-yarn check          # lint + typecheck + tests — должно быть зелёным «из коробки»
+yarn dlx create-nuxt@latest \
+  --template "git:$HOME/projects/nuxt-sandbox-template" \
+  --gitInit --packageManager yarn --no-modules \
+  ~/projects/my-app
+
+cd ~/projects/my-app
+git branch -m main       # без init.defaultBranch создаётся master; коммита нет
+git add -A && git commit -m "Старт из nuxt-sandbox-template"
+yarn check               # lint + typecheck + tests — зелёный «из коробки»
+yarn dev                 # http://localhost:3000 → редирект на /users
 yarn build && node .output/server/index.mjs
 ```
 
-После правки `name` в `package.json` и первого коммита шаблон больше не нужен: правила
-живут в репозитории проекта (`AGENTS.md`, `agents/conventions.md`, `eslint.config.mjs`).
+`create-nuxt` разворачивает HEAD репозитория шаблона (незакоммиченные правки не попадают),
+переписывает `name` в `package.json` на slug каталога и ставит зависимости.
+
+**Для агентов и скриптов** — неинтерактивно, без установки и без git:
+
+```bash
+yarn dlx create-nuxt@latest --template "git:$HOME/projects/nuxt-sandbox-template" \
+  --no-gitInit --no-install --no-modules ~/projects/my-app
+```
+
+**Если шаблон опубликован** — тот же `create-nuxt`, другой `--template`:
+
+| `--template` | Что |
+|---|---|
+| `git:<путь>` | локальный репозиторий |
+| `https+git://git.example.com/group/nuxt-sandbox-template.git#main` | любой git-репозиторий обычным `git clone` (права — учётные данные git); SSH: `ssh+git:git@host:group/repo.git` |
+| `https://git.example.com/group/nuxt-sandbox-template/-/archive/main/nuxt-sandbox-template-main.tar.gz` | tarball (ссылка «archive» в GitLab/GitHub) |
+| `gh:owner/nuxt-sandbox-template` | GitHub |
+
+После `#` — ветка или тег. Суффикс — `+git` **в конце** схемы (`https+git:`, а не `git+https:`):
+иначе значение ищется в реестре штатных шаблонов Nuxt и получается 404 — как и для пути
+без префикса провайдера.
+
+Замечания:
+
+- Флаги только `--gitInit` / `--no-gitInit`: `--gitInit false` разбирается как имя каталога.
+- Первый `yarn install` правит в `yarn.lock` одну запись — имя воркспейса под новый `name`;
+  зависимости не меняются. Закоммитьте lockfile (`yarn install --immutable` до этого не пройдёт).
+- Git-форма проверена на локальном bare-репозитории (`file+git://`), tarball — по HTTP на
+  localhost; `https+git:`/`ssh+git:` и `gh:` идут по тому же коду, но на реальном хосте не запускались.
+
+После первого коммита шаблон больше не нужен: правила живут в репозитории проекта
+(`AGENTS.md`, `agents/conventions.md`, `eslint.config.mjs`).
 
 ## Структура
 

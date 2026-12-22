@@ -117,8 +117,9 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 
 ## 10. Проверенные факты (чтобы не наступать)
 
-- Nuxt 4.7: `nuxi init` и `create nuxt` не принимают локальный каталог как шаблон — проект
-  создаётся копией файлов.
+- Проект создаётся из шаблона через `create-nuxt --template git:<путь до nuxt-sandbox-template>`
+  (команды — в README, «Создать проект из шаблона»). `create-nuxt` переименовывает пакет под
+  каталог, поэтому первый `yarn install` меняет в `yarn.lock` одну запись — её коммитят.
 - Yarn 4.19: build-скрипты пакетов по умолчанию отключены (`enableScripts: false`); шаблону
   они не нужны. `npmMinimalAgeGate` = 1 день: версия, опубликованная меньше суток назад, даёт
   YN0016 «All versions satisfying are quarantined» — берите предыдущую.
