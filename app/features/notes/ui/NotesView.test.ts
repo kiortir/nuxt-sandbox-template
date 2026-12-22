@@ -90,4 +90,42 @@ describe('NotesView', () => {
     await vi.waitFor(() => expect(deletedIds).toEqual(['note-1']))
     await vi.waitFor(() => expect(wrapper.text()).toContain('Заметок пока нет'))
   })
+
+  // Регрессия (ревью ветки): mountSuspended монтирует в detached-контейнер —
+  // document-listener не срабатывает, и баг был невидим. attachTo(document.body)
+  // воспроизводит реальный порядок событий: клик по кнопке доходит и до document.
+  it('первый клик по «Удалить» открывает подтверждение (document-listener не отменяет клик по кнопке)', async () => {
+    storedNotes.push({ ...noteDto })
+    const wrapper = await mountSuspended(NotesView, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('li')).toHaveLength(1))
+
+    const deleteButton = wrapper.findAll('button').find((b) => b.text() === 'Удалить')
+    expect(deleteButton).toBeDefined()
+    await deleteButton?.trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('button').some((b) => b.text() === 'Подтвердить')).toBe(true),
+    )
+    expect(deletedIds).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('клик мимо кнопки отменяет подтверждение и не удаляет', async () => {
+    storedNotes.push({ ...noteDto })
+    const wrapper = await mountSuspended(NotesView, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('li')).toHaveLength(1))
+
+    const deleteButton = wrapper.findAll('button').find((b) => b.text() === 'Удалить')
+    await deleteButton?.trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('button').some((b) => b.text() === 'Подтвердить')).toBe(true),
+    )
+
+    document.body.click()
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('button').some((b) => b.text() === 'Удалить')).toBe(true),
+    )
+    expect(deletedIds).toHaveLength(0)
+    wrapper.unmount()
+  })
 })

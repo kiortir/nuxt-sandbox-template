@@ -16,9 +16,12 @@ const confirmId = ref<string | null>(null)
 
 function onDocumentClick(event: Event) {
   const target = event.target as Element | null
-  if (!target?.closest('[data-confirm-delete]')) {
-    confirmId.value = null
+  // Клик по самой кнопке удаления не отменяет подтверждение: атрибут статический и
+  // виден document-listener'у сразу — раньше, чем Vue успеет пропатчить DOM.
+  if (target?.closest('[data-note-delete]')) {
+    return
   }
+  confirmId.value = null
 }
 
 onMounted(() => document.addEventListener('click', onDocumentClick))
@@ -69,12 +72,7 @@ async function onDelete(id: string) {
           <span
             >{{ note.title }}<template v-if="note.content"> — {{ note.content }}</template></span
           >
-          <UButton
-            color="error"
-            variant="ghost"
-            :data-confirm-delete="confirmId === note.id ? '' : undefined"
-            @click="onDelete(note.id)"
-          >
+          <UButton color="error" variant="ghost" data-note-delete @click="onDelete(note.id)">
             {{ confirmId === note.id ? 'Подтвердить' : 'Удалить' }}
           </UButton>
         </li>
