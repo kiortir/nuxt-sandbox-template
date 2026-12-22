@@ -5,7 +5,7 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 const restrict = (patterns) => ({ 'no-restricted-imports': ['error', { patterns }] })
 
 const onlyDtos = {
-  regex: 'layers/[^/]+/(domain|server|infrastructure)/',
+  regex: 'layers/[^/]+/(domain|server|infrastructure|services)/',
   message: 'Клиенту доступны только DTO и схемы из layers/<domain>/shared/.',
 }
 
@@ -29,7 +29,7 @@ function layer(name) {
       rules: restrict([
         noRoot,
         onlyIndex,
-        { regex: '(domain|server|infrastructure)/', message: onlyDtos.message },
+        { regex: '(domain|server|infrastructure|services)/', message: onlyDtos.message },
       ]),
     },
     // HTTP-адаптеры — только service
@@ -78,6 +78,7 @@ export default withNuxt(
     ]),
   },
   ...layer('user'),
+  ...layer('note'),
   // Prettier отвечает за форматирование — отключаем конфликтующие стилистические правила ESLint.
   eslintConfigPrettier,
 )
