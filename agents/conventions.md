@@ -125,7 +125,7 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 - Изменение формулы DTO «на глаз»: поменял схему — поменял тип, тесты и `index.ts`.
 - drizzle-код и SQL вне `infrastructure/` слоя; диалект-специфичные конструкции в схеме
   (jsonb, массивы, native enum, serial) — см. §12.
-- Соединение с БД на каждый запрос: только фабрика-синглтон `infrastructure/db.ts` (§12).
+- Соединение с БД на каждый запрос: только фабрика-синглтон `server/database/db.ts` (§12).
 
 ## 10. Визуал и Nuxt UI
 
@@ -163,13 +163,19 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 БД-домены хранят данные в настоящей базе. Эталон — `layers/note`: sqlite через `@libsql/client`.
 Другой доступ к БД (сырой SQL, другой ORM) запрещён.
 
-30. drizzle-код — только в `infrastructure/` слоя: схема (`<name>.schema.ts`), репозиторий
-    (`<name>.drizzle.repository.ts`), фабрика соединения (`db.ts`), миграции.
+30. drizzle-код слоя — только схема (`<name>.schema.ts`) и репозиторий
+    (`<name>.drizzle.repository.ts`) в `infrastructure/`. Общее для БД — на уровне приложения:
+    фабрика соединения `server/database/db.ts`, папка миграций `server/database/migrations/`,
+    плагин авто-миграций `server/plugins/migrations.ts`. База одна на приложение — один журнал
+    миграций; слои только подключаются к соединению (`getDb`) и владеют своими таблицами.
+    Сборка сервиса на реальном соединении (выбор адаптера по конфигу) — в `server/utils/` слоя:
+    nitro-автоимпорт делает её доступной в `server/api`; из `services/` импортировать
+    `server/database` нельзя — серверные файлы исключены из клиентского tsconfig-проекта.
 31. Sqlite по умолчанию: `runtimeConfig.db.databaseUrl` (`file:.data/app.db`; каталог `.data`
-    в .gitignore; env — `NUXT_DB_DATABASE_URL`). Фабрика `db.ts`: `create<X>Db(config)` +
-    `get<X>Db()` — ленивый module-level singleton на процесс, не на запрос; libsql не создаёт
-    родительский каталог файла — это делает фабрика. Репозиторий принимает `db` параметром —
-    тесты подставляют `:memory:`.
+    в .gitignore; env — `NUXT_DB_DATABASE_URL`). Фабрика `server/database/db.ts`:
+    `createDb(config)` + `getDb()` — ленивый module-level singleton на процесс, не на запрос;
+    libsql не создаёт родительский каталог файла — это делает фабрика. Репозиторий принимает
+    `db` параметром — тесты подставляют `:memory:`.
 32. PK — uuidv7: `v7` из `uuid`, генерируется в репозитории при create; колонка `text`
     (не native uuid — генерация в приложении, а не в СУБД).
 33. Второй диалект (например postgres) — добавляйте ПАРОЙ диалектных файлов: у drizzle нет
@@ -179,11 +185,12 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
     изменил одну — измени вторую. Выбор адаптера — по конфигу; сервисы и клиент не меняются.
     Шаблон sqlite-only: postgres в зависимостях и конфиге не установлен — это правило-образец,
     какой диалект добавлять и как, решает автор клонированного шаблона.
-34. Миграции — `corepack yarn db:generate` (`drizzle-kit generate`) →
-    `infrastructure/migrations/sqlite/` (SQL в git). Применяются автоматически при старте
-    сервера: nitro-плагин слоя (`server/plugins/migrations.ts`) зовёт `migrate()` из
+34. Миграции — общие для приложения: `corepack yarn db:generate` (`drizzle-kit generate`) →
+    `server/database/migrations/sqlite/` (SQL в git); схема нового БД-домена добавляется в
+    `schema` в `drizzle.config.ts`. Применяются автоматически при старте сервера: корневой
+    nitro-плагин (`server/plugins/migrations.ts`) зовёт `migrate()` из
     `drizzle-orm/libsql/migrator` (штатная таблица `__drizzle_migrations`); папку резолвит
-    от `process.cwd()` — в docker её копирует Dockerfile (`migrations/note/`).
+    от `process.cwd()` — в docker её копирует Dockerfile (`migrations/`).
 35. Тесты репозитория — на `:memory:` sqlite с теми же миграциями (`migrate` в beforeAll).
 36. Флаг `NUXT_PUBLIC_MOCKS` на БД-домены не влияет: они всегда ходят в реальную БД. Моки и
     фикстуры — концепция демо-режима (§5), на БД-домены не переносятся.

@@ -10,7 +10,7 @@ import type { NoteRepository } from '#layers/note/domain/note.port'
 const client = createClient({ url: ':memory:' })
 const db = drizzle(client)
 // Миграции те же, что применяет nitro-плагин на старте сервера; cwd тестов — корень репо.
-const migrationsFolder = resolve(process.cwd(), 'layers/note/infrastructure/migrations/sqlite')
+const migrationsFolder = resolve(process.cwd(), 'server/database/migrations/sqlite')
 
 let repo: NoteRepository
 

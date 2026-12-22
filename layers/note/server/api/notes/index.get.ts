@@ -1,5 +1,6 @@
 // layers/note/server/api/notes/index.get.ts
-import { createRuntimeNoteService, toNoteResponseDto } from '#layers/note/services/note.service'
+// createRuntimeNoteService — nitro-автоимпорт из server/utils слоя.
+import { toNoteResponseDto } from '#layers/note/services/note.service'
 
 export default defineEventHandler(async () => {
   const service = await createRuntimeNoteService()

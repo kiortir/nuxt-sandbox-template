@@ -96,6 +96,10 @@ shared/
   api/http.ts                          api (будущая auth) и apiPublic
   api/errors.ts                        контракт ошибок: toErrorMessage, toFieldErrors, getErrorStatus
 server/utils/validation.ts             assertValid(schema, data) → 400 VALIDATION с полями
+server/database/                       общая БД-инфраструктура (БД одна на приложение)
+  db.ts                                фабрика соединения (libsql; ленивый singleton)
+  migrations/sqlite/0000_*.sql         SQL-миграции всех доменов (drizzle-kit generate)
+server/plugins/migrations.ts           авто-миграции при старте сервера
 layers/user/                           Bounded Context «user» (мок-эталон)
   nuxt.config.ts                       обязателен (может быть пустым)
   index.ts                             публичный контракт слоя для других слоёв
@@ -112,10 +116,8 @@ layers/note/                           Bounded Context «note» (БД-этало
   infrastructure/
     note.schema.ts                     drizzle-схема (sqliteTable)
     note.drizzle.repository.ts         drizzle-адаптер порта (uuidv7, RETURNING)
-    db.ts                              фабрика соединения (libsql; ленивый singleton)
-    migrations/sqlite/0000_*.sql       SQL-миграции (drizzle-kit generate)
   services/note.service.ts             бизнес-логика + toNoteResponseDto
-  server/plugins/migrations.ts         авто-миграции при старте сервера
+  server/utils/note.runtime.ts         сборка сервиса на реальном соединении (nitro-автоимпорт)
   server/api/notes/index.get.ts, index.post.ts, [id].delete.ts   handlers
 eslint.config.mjs                      строгие правила + границы слоёв
 vitest.config.ts
@@ -135,8 +137,10 @@ vitest.config.ts
 **Новая feature** — по образцу `app/features/users`: `api/` → `model/` → `ui/` → страница.
 
 **Домен с настоящей БД** — по образцу `layers/note` (правила — §12 `agents/conventions.md`):
-drizzle-схема и репозиторий в `infrastructure/`, миграции через `corepack yarn db:generate`,
-автоматическое применение при старте сервера, PK uuidv7, тесты репозитория на `:memory:`.
+drizzle-схема и репозиторий в `infrastructure/` слоя, схема добавляется в `drizzle.config.ts`,
+соединение общее — `server/database/db.ts`, сборка сервиса на нём — в `server/utils/` слоя;
+миграции общие, генерятся через `corepack yarn db:generate`, применяются автоматически при
+старте сервера, PK uuidv7, тесты репозитория на `:memory:`.
 
 **Переход к реальному бэкенду** — реализовать `infrastructure/<name>.repository.ts` по тому же порту,
 выбрать адаптер в сервисе по `useRuntimeConfig().mocks`, поставить `NUXT_PUBLIC_MOCKS=false`,
@@ -145,9 +149,9 @@ drizzle-схема и репозиторий в `infrastructure/`, миграц�
 ## База данных
 
 Шаблон поставляется с sqlite (Drizzle ORM + `@libsql/client`): файл `file:.data/app.db`
-(каталог создаётся автоматически, `.data` в `.gitignore`). Миграции лежат в
-`layers/note/infrastructure/migrations/sqlite/` и применяются при старте сервера — ручных
-шагов нет. Новая миграция после изменения схемы:
+(каталог создаётся автоматически, `.data` в `.gitignore`). База общая для всех доменов:
+миграции лежат в `server/database/migrations/sqlite/` и применяются при старте сервера —
+ручных шагов нет. Новая миграция после изменения схемы:
 
 ```bash
 corepack yarn db:generate
@@ -186,8 +190,8 @@ commitlint (`commitlint.config.mjs`), нестандартное сообщен�
 только `.output` с Nitro node-сервером: при `ssr: false` наличие `server/api/**` всё равно требует
 node-сервера, статический хостинг не подходит. В образе есть HEALTHCHECK (встроенный `fetch` Node —
 curl в slim нет): статус — `docker inspect --format '{{.State.Health.Status}}' <контейнер>`.
-Переменные окружения — см. `.env.example`. Папка миграций слоёв копируется в образ
-(`migrations/note/`) — авто-миграции находят её при старте. Файл sqlite — volume:
+Переменные окружения — см. `.env.example`. Папка миграций копируется в образ
+(`migrations/`) — авто-миграции находят её при старте. Файл sqlite — volume:
 
 ```bash
 docker build -t my-app .

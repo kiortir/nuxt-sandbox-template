@@ -1,9 +1,8 @@
-// layers/note/services/note.service.ts — бизнес-правила заметок; знает порт, не знает ни HTTP, ни drizzle
+// layers/note/services/note.service.ts — бизнес-правила заметок; знает порт, не знает ни HTTP, ни БД.
+// Сборка сервиса на реальном соединении — в server/utils/note.runtime.ts (server-контекст слоя).
 import type { Note } from '#layers/note/domain/note.model'
 import type { NoteRepository } from '#layers/note/domain/note.port'
 import type { CreateNoteRequestDto, NoteResponseDto } from '#layers/note/shared/note.dto'
-import { createDrizzleNoteRepository } from '#layers/note/infrastructure/note.drizzle.repository'
-import { getNoteDb } from '#layers/note/infrastructure/db'
 
 /** Сущность → Response DTO. Вызывается в контроллере, не внутри сервиса. */
 export function toNoteResponseDto(note: Note): NoteResponseDto {
@@ -36,13 +35,4 @@ export function createNoteService(repo: NoteRepository) {
   }
 
   return { listNotes, createNote, deleteNote }
-}
-
-/** Сервис на реальном соединении: адаптер выбирается по конфигу БД. */
-let runtimeService: ReturnType<typeof createNoteService> | undefined
-
-export async function createRuntimeNoteService(): Promise<ReturnType<typeof createNoteService>> {
-  // Соединение — синглтон; сервис с адаптером над ним тоже создаётся один раз.
-  runtimeService ??= createNoteService(createDrizzleNoteRepository(await getNoteDb()))
-  return runtimeService
 }

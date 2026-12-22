@@ -1,5 +1,6 @@
 // layers/note/server/api/notes/[id].delete.ts
-import { createRuntimeNoteService, toNoteResponseDto } from '#layers/note/services/note.service'
+// createRuntimeNoteService — nitro-автоимпорт из server/utils слоя.
+import { toNoteResponseDto } from '#layers/note/services/note.service'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
