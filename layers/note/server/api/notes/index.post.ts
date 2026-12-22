@@ -6,7 +6,8 @@ import { toNoteResponseDto } from '#layers/note/services/note.service'
 export default defineEventHandler(async (event) => {
   const body = await readBody<CreateNoteRequestDto>(event)
   // assertValid возвращает приведённое схемой значение (trim) — в сервис идёт оно.
-  const input = assertValid(createNoteSchema, body) // невалидно → 400 { code: 'VALIDATION', fields }
+  // Dto указан явно: в build-режиме vue-tsc вывод T у автоимпорта ненадёжен.
+  const input = assertValid<CreateNoteRequestDto>(createNoteSchema, body) // невалидно → 400 { code: 'VALIDATION', fields }
   const service = await createRuntimeNoteService()
   const note = await service.createNote(input)
   return toNoteResponseDto(note)

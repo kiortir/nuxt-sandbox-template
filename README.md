@@ -239,3 +239,7 @@ app/features/users. Данные — мок-адаптер с фикстурам
 - Предупреждения YN0002/YN0086 про опциональные peer-зависимости при `yarn install` — норма.
 - `ssr: false`: неизвестный `/api/*` отдаёт SPA-шелл HTML с 200; `POST`-handler отвечает 200
   (нужен 201 — `setResponseStatus(event, 201)`).
+- Typecheck: корневой `tsconfig.json` — solution-style (references на проекты `.nuxt`),
+  `yarn typecheck` проверяет и серверный код. Автоимпорт-глобалы (`defineNitroPlugin` и др.)
+  видны только в серверном контексте: «Cannot find name» в IDE значит, что файл связался
+  не с тем проектом — после `nuxt prepare` сделайте Restart TS Server.

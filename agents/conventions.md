@@ -157,6 +157,15 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
   (per-test GET-override перехватит POST); методы — верхним регистром (`'GET'`); динамические
   пути (`/api/notes/:id`) не матчатся — регистрируйте точный URL.
 - drizzle-kit конфиг: `dialect: 'sqlite'` (у postgres — `'postgresql'`).
+- Корневой `tsconfig.json` — solution-style (`files: []` + references на `.nuxt/tsconfig.{app,
+shared,server,node}.json`): только так `nuxt typecheck` запускает `vue-tsc -b` по всем
+  проектам и серверный код (`server/**`, `layers/*/server/**`) реально проверяется — app-проект
+  серверные каталоги исключает, extends-style корень проверял бы только клиент. После
+  `nuxt prepare` IDE может требовать Restart TS Server.
+- В build-режиме vue-tsc вывод `T` у bare-автоимпорта `assertValid` ненадёжен (деградирует
+  до `Maybe<AnyObject>`): там, где используется возвращённое значение, указывайте тип явно —
+  `assertValid<CreateNoteRequestDto>(...)`. Инкрементальный кэш `.nuxt/cache/typecheck`
+  маскирует ошибки на тёплых прогонах — при диагностике стирать.
 
 ## 12. База данных (Drizzle)
 
