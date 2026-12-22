@@ -4,21 +4,23 @@
 срез, моки как граждане первого класса и гейты, которые держат порядок, пока проект растёт.
 Лицензия — MIT (`LICENSE`).
 
-Проверено исполнением на: Nuxt 4.7.1, Nuxt UI 4.13.3, Pinia 4.1.1, Vitest 5.1.2,
-TypeScript 6.0.3 + vue-tsc 3.4.4, ESLint 10.17 (`@nuxt/eslint` 1.17), Yarn 4.19 (`nodeLinker: node-modules`).
+Проверено исполнением на: Nuxt 4.7.1, Nuxt UI 4.13.3, Pinia 4.1.1, Drizzle ORM 0.45 +
+@libsql/client 0.18, Vitest 5.1.2, TypeScript 6.0.3 + vue-tsc 3.4.4, ESLint 10.17
+(`@nuxt/eslint` 1.17), Yarn 4.19 (`nodeLinker: node-modules`).
 
 ## Стек
 
-| Слой       | Что                                                                    |
-| ---------- | ---------------------------------------------------------------------- |
-| Приложение | Nuxt 4, SPA (`ssr: false`), Nuxt UI (Tailwind, Lucide), Pinia          |
-| Клиент     | TypeScript, Vue composables, формы на Yup + `UForm`                    |
-| Сервер     | Nitro: `server/api` handlers → сервисы → порты домена → адаптеры       |
-| Границы    | Nuxt Layers как Bounded Contexts (`layers/<domain>/`), правила ESLint  |
-| Проверки   | `yarn check` = ESLint (границы слоёв) + `nuxt typecheck` + Vitest      |
-| Формат     | Prettier 3 (`eslint-config-prettier`); pre-commit: husky + lint-staged |
-| Коммиты    | Conventional Commits, commitlint в commit-msg хуке                     |
-| CI         | GitHub Actions + GitLab CI: `corepack yarn check`                      |
+| Слой       | Что                                                                                |
+| ---------- | ---------------------------------------------------------------------------------- |
+| Приложение | Nuxt 4, SPA (`ssr: false`), Nuxt UI (Tailwind, Lucide), Pinia                      |
+| Клиент     | TypeScript, Vue composables, формы на Yup + `UForm`                                |
+| Сервер     | Nitro: `server/api` handlers → сервисы → порты домена → адаптеры                   |
+| Данные     | Drizzle ORM, sqlite по умолчанию (@libsql/client), миграции drizzle-kit, PK uuidv7 |
+| Границы    | Nuxt Layers как Bounded Contexts (`layers/<domain>/`), правила ESLint              |
+| Проверки   | `yarn check` = ESLint (границы слоёв) + `nuxt typecheck` + Vitest                  |
+| Формат     | Prettier 3 (`eslint-config-prettier`); pre-commit: husky + lint-staged             |
+| Коммиты    | Conventional Commits, commitlint в commit-msg хуке                                 |
+| CI         | GitHub Actions + GitLab CI: `corepack yarn check`                                  |
 
 ## Создать проект из шаблона
 
@@ -83,16 +85,18 @@ app/
   layouts/default.vue                  UHeader + UNavigationMenu; пункты — домены
   error.vue                            statusCode, сообщение, clearError на /
   pages/users.vue                      страница = <UsersView> в <UContainer> (только композиция)
+  pages/notes.vue                      страница БД-домена (см. layers/note)
   features/users/
     ui/UsersView.vue                   форма + список; знает только model и схемы
     model/useUsers.ts                 чтение: pending / users / errorMessage
     model/useUserActions.ts           мутации: ActionResult + тост
     api/user.repository.ts             единственное место с $fetch
+  features/notes/                      та же структура: ui/ + model/ + api/
 shared/
   api/http.ts                          api (будущая auth) и apiPublic
   api/errors.ts                        контракт ошибок: toErrorMessage, toFieldErrors, getErrorStatus
 server/utils/validation.ts             assertValid(schema, data) → 400 VALIDATION с полями
-layers/user/                           Bounded Context «user»
+layers/user/                           Bounded Context «user» (мок-эталон)
   nuxt.config.ts                       обязателен (может быть пустым)
   index.ts                             публичный контракт слоя для других слоёв
   shared/user.dto.ts                   Yup-схема + типы DTO — единственный источник для клиента и сервера
@@ -100,8 +104,19 @@ layers/user/                           Bounded Context «user»
   infrastructure/
     user.fixtures.ts                   моковые данные
     user.mock.repository.ts            мок-адаптер порта (in-memory)
+  services/user.service.ts             бизнес-логика; выбирает адаптер; toUserResponseDto
   server/api/users/index.get.ts, index.post.ts   handlers
-  server/services/users/user.service.ts           бизнес-логика; выбирает адаптер
+layers/note/                           Bounded Context «note» (БД-эталон, §12 conventions)
+  shared/note.dto.ts                   Yup-схема + типы DTO
+  domain/note.model.ts, note.port.ts   модель и порт хранилища
+  infrastructure/
+    note.schema.ts                     drizzle-схема (sqliteTable)
+    note.drizzle.repository.ts         drizzle-адаптер порта (uuidv7, RETURNING)
+    db.ts                              фабрика соединения (libsql; ленивый singleton)
+    migrations/sqlite/0000_*.sql       SQL-миграции (drizzle-kit generate)
+  services/note.service.ts             бизнес-логика + toNoteResponseDto
+  server/plugins/migrations.ts         авто-миграции при старте сервера
+  server/api/notes/index.get.ts, index.post.ts, [id].delete.ts   handlers
 eslint.config.mjs                      строгие правила + границы слоёв
 vitest.config.ts
 ```
@@ -110,8 +125,8 @@ vitest.config.ts
 
 **Новый домен** — по образцу `layers/user`:
 
-1. `layers/<name>/` с `nuxt.config.ts`, `index.ts`, `shared/<name>.dto.ts`, `domain/`, `infrastructure/`,
-   `server/api/`, `server/services/`.
+1. `layers/<name>/` с `nuxt.config.ts`, `index.ts`, `shared/<name>.dto.ts`, `domain/`,
+   `infrastructure/`, `services/`, `server/api/`.
 2. `...layer('<name>')` в `eslint.config.mjs` — без этого границы слоя не проверяются.
 3. Один сегмент URL — один layer (`/api/<name>/**`).
 4. Тесты: схема, сервис, composables.
@@ -119,9 +134,35 @@ vitest.config.ts
 
 **Новая feature** — по образцу `app/features/users`: `api/` → `model/` → `ui/` → страница.
 
+**Домен с настоящей БД** — по образцу `layers/note` (правила — §12 `agents/conventions.md`):
+drizzle-схема и репозиторий в `infrastructure/`, миграции через `corepack yarn db:generate`,
+автоматическое применение при старте сервера, PK uuidv7, тесты репозитория на `:memory:`.
+
 **Переход к реальному бэкенду** — реализовать `infrastructure/<name>.repository.ts` по тому же порту,
 выбрать адаптер в сервисе по `useRuntimeConfig().mocks`, поставить `NUXT_PUBLIC_MOCKS=false`,
 удалить мок и фикстуры. Клиент не меняется: он с самого начала ходит через `/api/...`.
+
+## База данных
+
+Шаблон поставляется с sqlite (Drizzle ORM + `@libsql/client`): файл `file:.data/app.db`
+(каталог создаётся автоматически, `.data` в `.gitignore`). Миграции лежат в
+`layers/note/infrastructure/migrations/sqlite/` и применяются при старте сервера — ручных
+шагов нет. Новая миграция после изменения схемы:
+
+```bash
+corepack yarn db:generate
+```
+
+Конфиг: `runtimeConfig.db.databaseUrl` (по умолчанию `file:.data/app.db`), env
+`NUXT_DB_DATABASE_URL` (см. `.env.example`). Посмотреть данные:
+
+```bash
+npx @libsql/client file:.data/app.db   # или любой sqlite-клиент
+```
+
+Другой диалект (postgres и т.п.) — добавьте пару диалектных схема+репозиторий по §12
+conventions: зависимости, конфиг и миграции за автором проекта — шаблон намеренно тянет
+только sqlite.
 
 ## Хуки и форматирование
 
@@ -145,11 +186,12 @@ commitlint (`commitlint.config.mjs`), нестандартное сообщен�
 только `.output` с Nitro node-сервером: при `ssr: false` наличие `server/api/**` всё равно требует
 node-сервера, статический хостинг не подходит. В образе есть HEALTHCHECK (встроенный `fetch` Node —
 curl в alpine нет): статус — `docker inspect --format '{{.State.Health.Status}}' <контейнер>`.
-Переменные окружения — см. `.env.example`.
+Переменные окружения — см. `.env.example`. Папка миграций слоёв копируется в образ
+(`migrations/note/`) — авто-миграции находят её при старте. Файл sqlite — volume:
 
 ```bash
 docker build -t my-app .
-docker run -p 3000:3000 my-app   # http://localhost:3000
+docker run -p 3000:3000 -v "$PWD/.data:/app/.data" my-app   # http://localhost:3000
 ```
 
 ## CI

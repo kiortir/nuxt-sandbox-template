@@ -20,6 +20,8 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 COPY --from=build /app/.output ./.output
+# SQL-миграции БД-слоёв: авто-миграции при старте резолвят папку от cwd (migrations/note/sqlite).
+COPY --from=build /app/layers/note/infrastructure/migrations ./migrations/note
 EXPOSE 3000
 # curl в alpine-образе нет — проверяем встроенным fetch из Node.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"

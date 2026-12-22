@@ -3,7 +3,8 @@
 Это песочница для прототипирования на Nuxt 4 (SPA, `ssr: false`). Каркас устроен так, чтобы
 моковые данные заменялись реальными без переписывания клиента, а границы между доменами
 держал линтер, а не память. Эталон — layer `layers/user` и feature `app/features/users`:
-новой код пишется по их образцу.
+новый код пишется по их образцу. Домен на реальной БД — `layers/note` и `app/features/notes`
+(§12): БД-домены пишутся по нему.
 
 Прочитай этот файл целиком до первой правки.
 
@@ -16,7 +17,7 @@
        └────────────── #layers/<domain>/shared/** (DTO и схемы) ──────────────────────┤
                                                       │                    #shared/api/**
 Сервер (внутри каждого layer)                         │
-  layers/<d>/server/api/** → layers/<d>/server/services/** → layers/<d>/domain/*.port.ts
+  layers/<d>/server/api/** → layers/<d>/services/** → layers/<d>/domain/*.port.ts
                                                                     ↑ implements
                                                       layers/<d>/infrastructure/*.repository.ts
 
@@ -44,17 +45,18 @@ shared/ — общий код клиента и сервера: HTTP-клиен�
 ## 3. Слои (Nuxt Layers как Bounded Contexts)
 
 9. Новый домен = `layers/<name>/` с `nuxt.config.ts` (обязателен, может быть пустым), `index.ts`,
-   `shared/`, `domain/`, `infrastructure/`, `server/api/`, `server/services/` — и `...layer('<name>')`
+   `shared/`, `domain/`, `infrastructure/`, `services/`, `server/api/` — и `...layer('<name>')`
    в `eslint.config.mjs`. Без записи в конфиге границы слоя ничем не проверяются.
 10. Внутри layer `~/` и `@/` указывают на корневое приложение — не использовать. Только
     `#layers/<name>/...` или относительные пути.
 11. Чужой layer — только через его `index.ts` (`#layers/<other>`). Внутренности чужого layer
     (`domain/`, `infrastructure/`, `server/`, `app/`, `shared/`) запрещены — и из другого layer, и из корня.
     Клиентским фичам разрешено импортировать `#layers/<domain>/shared/` напрямую.
-12. `shared/` (DTO) не зависит от `domain/`. Преобразование DTO ↔ доменная модель — в сервисе.
+12. `shared/` (DTO) не зависит от `domain/`. Сервис возвращает сущности домена; маппинг
+    Entity → Response-DTO (`to<X>ResponseDto`) живёт рядом с сервисом и вызывается в контроллере.
 13. Один сегмент URL — один layer: `/api/users/**` → `layers/user`.
 14. Handler (`server/api/**`): `readBody` → `assertValid(schema, body)` (синхронно, без `await`) →
-    `create<XService().method(body)` → вернуть DTO. Ошибки handler не ловит.
+    метод сервиса (вернёт сущность) → `to<X>ResponseDto(...)` → вернуть DTO. Ошибки handler не ловит.
 
 ## 4. Контракт ошибок
 
@@ -119,6 +121,9 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 - `any`, `==`, `console.log`.
 - Моки на клиенте (`if (import.meta.env.mocked) return fakeData`).
 - Изменение формулы DTO «на глаз»: поменял схему — поменял тип, тесты и `index.ts`.
+- drizzle-код и SQL вне `infrastructure/` слоя; диалект-специфичные конструкции в схеме
+  (jsonb, массивы, native enum, serial) — см. §12.
+- Соединение с БД на каждый запрос: только фабрика-синглтон `infrastructure/db.ts` (§12).
 
 ## 10. Визуал и Nuxt UI
 
@@ -141,3 +146,37 @@ Vitest с окружением `nuxt`; globals выключены — `describe`
 - Предупреждение pre-commit «lint-staged could not find any staged files matching configured
   tasks» при staged-файлах вне гло­бов (.editorconfig, Dockerfile, LICENSE) — норма, коммит
   проходит.
+- `noUncheckedIndexedAccess` (включён Nuxt 4): `arr[0]` — `T | undefined`, нужен guard или `?.`.
+- В vitest `import.meta.url` — не `file://`; пути к файлам резолвить от `process.cwd()`.
+- `registerEndpoint`: реестр читается с конца; хендлер без `method` матчит любой метод
+  (per-test GET-override перехватит POST); методы — верхним регистром (`'GET'`); динамические
+  пути (`/api/notes/:id`) не матчатся — регистрируйте точный URL.
+- drizzle-kit конфиг: `dialect: 'sqlite'` (у postgres — `'postgresql'`).
+
+## 12. База данных (Drizzle)
+
+БД-домены хранят данные в настоящей базе. Эталон — `layers/note`: sqlite через `@libsql/client`.
+Другой доступ к БД (сырой SQL, другой ORM) запрещён.
+
+30. drizzle-код — только в `infrastructure/` слоя: схема (`<name>.schema.ts`), репозиторий
+    (`<name>.drizzle.repository.ts`), фабрика соединения (`db.ts`), миграции.
+31. Sqlite по умолчанию: `runtimeConfig.db.databaseUrl` (`file:.data/app.db`; каталог `.data`
+    в .gitignore; env — `NUXT_DB_DATABASE_URL`). Фабрика `db.ts`: `create<X>Db(config)` +
+    `get<X>Db()` — ленивый module-level singleton на процесс, не на запрос; libsql не создаёт
+    родительский каталог файла — это делает фабрика. Репозиторий принимает `db` параметром —
+    тесты подставляют `:memory:`.
+32. PK — uuidv7: `v7` из `uuid`, генерируется в репозитории при create; колонка `text`
+    (не native uuid — генерация в приложении, а не в СУБД).
+33. Второй диалект (например postgres) — добавляйте ПАРОЙ диалектных файлов: у drizzle нет
+    кросс-диалектной схемы by design (`pgTable`/`sqliteTable` несовместимы типами). Пара пишется
+    на подмножестве конструкций обоих диалектов (text, integer, boolean, timestamp; RETURNING
+    можно; jsonb, массивы, native enum, serial — нельзя) и обязана совпадать содержимо:
+    изменил одну — измени вторую. Выбор адаптера — по конфигу; сервисы и клиент не меняются.
+34. Миграции — `corepack yarn db:generate` (`drizzle-kit generate`) →
+    `infrastructure/migrations/sqlite/` (SQL в git). Применяются автоматически при старте
+    сервера: nitro-плагин слоя (`server/plugins/migrations.ts`) зовёт `migrate()` из
+    `drizzle-orm/libsql/migrator` (штатная таблица `__drizzle_migrations`); папку резолвит
+    от `process.cwd()` — в docker её копирует Dockerfile (`migrations/note/`).
+35. Тесты репозитория — на `:memory:` sqlite с теми же миграциями (`migrate` в beforeAll).
+36. Флаг `NUXT_PUBLIC_MOCKS` на БД-домены не влияет: они всегда ходят в реальную БД. Моки и
+    фикстуры — концепция демо-режима (§5), на БД-домены не переносятся.
