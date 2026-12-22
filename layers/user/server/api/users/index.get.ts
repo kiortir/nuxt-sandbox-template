@@ -1,4 +1,7 @@
 // layers/user/server/api/users/index.get.ts
-import { createUserService } from '#layers/user/server/services/users/user.service'
+import { createUserService, toUserResponseDto } from '#layers/user/services/user.service'
 
-export default defineEventHandler(() => createUserService().listUsers())
+export default defineEventHandler(async () => {
+  const users = await createUserService().listUsers()
+  return users.map(toUserResponseDto)
+})

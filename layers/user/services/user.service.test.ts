@@ -3,27 +3,23 @@ import { userFixtures } from '#layers/user/infrastructure/user.fixtures'
 import { createUserService } from './user.service'
 
 describe('createUserService', () => {
-  it('listUsers возвращает внешние DTO, а не Entity', async () => {
+  it('listUsers возвращает сущности домена, а не DTO', async () => {
     const users = await createUserService().listUsers()
 
     expect(users).toHaveLength(userFixtures.length)
-    expect(users[0]).toEqual({
-      id: 'user-1',
-      email: 'user1@example.com',
-      name: 'Анна №1',
-      createdAt: userFixtures[0].createdAt.toISOString(),
-    })
+    expect(users[0]).toEqual(userFixtures[0])
+    expect(users[0].createdAt).toBeInstanceOf(Date)
   })
 
   it('createUser создаёт пользователя (happy path)', async () => {
-    const created = await createUserService().createUser({
+    const user = await createUserService().createUser({
       email: 'new@example.com',
       name: 'Новый',
     })
 
-    expect(created).toMatchObject({ email: 'new@example.com', name: 'Новый' })
-    expect(created.id).not.toBe('')
-    expect(Number.isNaN(Date.parse(created.createdAt))).toBe(false)
+    expect(user).toMatchObject({ email: 'new@example.com', name: 'Новый' })
+    expect(user.id).not.toBe('')
+    expect(user.createdAt).toBeInstanceOf(Date)
   })
 
   it('createUser на занятом email бросает 409 EMAIL_TAKEN', async () => {
