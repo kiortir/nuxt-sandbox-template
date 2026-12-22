@@ -20,18 +20,24 @@ registerEndpoint('/api/users', () => [
 ])
 
 describe('UsersView', () => {
-  it('содержит форму создания (UForm с полями email и name)', async () => {
+  it('кнопка «Создать» открывает модалку с формой из двух полей', async () => {
     const wrapper = await mountSuspended(UsersView)
 
-    expect(wrapper.findComponent({ name: 'UForm' }).exists()).toBe(true)
-    expect(wrapper.findAllComponents({ name: 'UInput' })).toHaveLength(2)
+    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Создать')
+    expect(createButton).toBeDefined()
+    await createButton?.trigger('click')
+
+    // Модалка телепортируется в body — форма ищется по документу, не в wrapper.
+    await vi.waitFor(() => expect(document.body.querySelector('form')).toBeTruthy())
+    expect(document.body.querySelectorAll('input')).toHaveLength(2)
   })
 
-  it('после загрузки рендерит список пользователей', async () => {
+  it('после загрузки рендерит пользователей в таблице', async () => {
     const wrapper = await mountSuspended(UsersView)
-    await vi.waitFor(() => expect(wrapper.findAll('li')).toHaveLength(2))
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(2))
 
-    expect(wrapper.text()).toContain('Анна №1 — user1@example.com')
-    expect(wrapper.text()).toContain('Борис №2 — user2@example.com')
+    const firstRow = wrapper.findAll('tbody tr')[0]
+    expect(firstRow?.text()).toContain('Анна №1')
+    expect(firstRow?.text()).toContain('user1@example.com')
   })
 })

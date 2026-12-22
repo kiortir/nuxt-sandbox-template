@@ -1,18 +1,55 @@
 <!-- app/features/notes/ui/NotesView.vue — только composable и рендер -->
 <script setup lang="ts">
-import type { CreateNoteRequestDto } from '#layers/note/shared/note.dto'
+import { h, resolveComponent } from 'vue'
+import type { TableColumn } from '@nuxt/ui'
+import type { CreateNoteRequestDto, NoteResponseDto } from '#layers/note/shared/note.dto'
 import { createNoteSchema } from '#layers/note/shared/note.dto'
 import { useNoteActions } from '../model/useNoteActions'
 import { useNotes } from '../model/useNotes'
+
+const UButton = resolveComponent('UButton')
 
 const form = useTemplateRef('form')
 const { notes, pending, errorMessage, fetchNotes } = useNotes()
 const { createNote, removeNote } = useNoteActions()
 
+// Модалка создания: кнопка «Создать» — триггер, успешный сабмит закрывает.
+const open = ref(false)
+
 const state = reactive<CreateNoteRequestDto>({ title: '', content: '' })
 
 // Двухшаговое удаление: первый клик открывает подтверждение, клик мимо — отменяет.
 const confirmId = ref<string | null>(null)
+
+// computed — чтобы смена confirmId перерисовала ячейку с «Подтвердить».
+const columns = computed<TableColumn<NoteResponseDto>[]>(() => [
+  { accessorKey: 'title', header: 'Заголовок' },
+  { accessorKey: 'content', header: 'Текст' },
+  {
+    accessorKey: 'createdAt',
+    header: 'Создана',
+    cell: ({ row }) =>
+      new Date(row.original.createdAt).toLocaleString('ru-RU', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }),
+  },
+  {
+    id: 'actions',
+    header: '',
+    cell: ({ row }) =>
+      h(
+        UButton,
+        {
+          color: 'error',
+          variant: 'ghost',
+          'data-note-delete': true,
+          onClick: () => onDelete(row.original.id),
+        },
+        () => (confirmId.value === row.original.id ? 'Подтвердить' : 'Удалить'),
+      ),
+  },
+])
 
 function onDocumentClick(event: Event) {
   const target = event.target as Element | null
@@ -27,14 +64,23 @@ function onDocumentClick(event: Event) {
 onMounted(() => document.addEventListener('click', onDocumentClick))
 onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 
+function resetForm() {
+  state.title = ''
+  state.content = ''
+}
+
+// Открываем модалку всегда с чистой формой — и после отмены с заполненными полями тоже.
+watch(open, (value) => {
+  if (value) resetForm()
+})
+
 async function onSubmit() {
   const result = await createNote(state)
   if (!result.ok) {
     form.value?.setErrors(result.errors ?? [])
     return
   }
-  state.title = ''
-  state.content = ''
+  open.value = false
   await fetchNotes()
 }
 
@@ -54,30 +100,39 @@ async function onDelete(id: string) {
 
 <template>
   <div class="flex flex-col gap-4">
-    <UForm ref="form" :schema="createNoteSchema" :state="state" @submit="onSubmit">
-      <UFormField label="Заголовок" name="title">
-        <UInput v-model="state.title" />
-      </UFormField>
-      <UFormField label="Текст" name="content">
-        <UTextarea v-model="state.content" />
-      </UFormField>
-      <UButton type="submit"> Создать </UButton>
-    </UForm>
+    <div class="flex justify-end">
+      <UModal v-model:open="open" title="Создать заметку">
+        <UButton icon="i-lucide-plus">Создать</UButton>
+
+        <template #body>
+          <UForm
+            ref="form"
+            :schema="createNoteSchema"
+            :state="state"
+            class="space-y-4"
+            @submit="onSubmit"
+          >
+            <UFormField label="Заголовок" name="title">
+              <UInput v-model="state.title" />
+            </UFormField>
+            <UFormField label="Текст" name="content">
+              <UTextarea v-model="state.content" />
+            </UFormField>
+            <div class="flex justify-end">
+              <UButton type="submit">Создать</UButton>
+            </div>
+          </UForm>
+        </template>
+      </UModal>
+    </div>
 
     <UAlert v-if="errorMessage" color="error" :title="errorMessage" />
-    <USkeleton v-else-if="pending" class="h-24 w-full" />
-    <div v-else>
-      <ul v-if="notes.length > 0">
-        <li v-for="note in notes" :key="note.id" class="flex items-center justify-between gap-2">
-          <span
-            >{{ note.title }}<template v-if="note.content"> — {{ note.content }}</template></span
-          >
-          <UButton color="error" variant="ghost" data-note-delete @click="onDelete(note.id)">
-            {{ confirmId === note.id ? 'Подтвердить' : 'Удалить' }}
-          </UButton>
-        </li>
-      </ul>
-      <p v-else>Заметок пока нет — создайте первую</p>
-    </div>
+    <UTable
+      v-else
+      :data="notes"
+      :columns="columns"
+      :loading="pending"
+      empty="Заметок пока нет — создайте первую"
+    />
   </div>
 </template>
