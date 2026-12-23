@@ -68,7 +68,9 @@ git branch -m main       # без init.defaultBranch создаётся master; 
 yarn husky               # create-nuxt ставит зависимости ДО git init, поэтому
                          # prepare:husky отработал впустую (.git ещё не было) —
                          # ставим хуки до первого коммита
-git add -A && git commit -m "Старт из nuxt-sandbox-template"
+git add -A && git commit -m "chore: старт из nuxt-sandbox-template"
+                         # conventional-формат обязателен: commit-msg хук гоняет
+                         # commitlint и отклонит сообщение без типа («Старт из…»)
 yarn check               # lint + typecheck + tests — зелёный «из коробки»
 yarn dev                 # http://localhost:3000 → лендинг с карточками примеров
 yarn build && node .output/server/index.mjs
@@ -240,6 +242,10 @@ app/features/users. Данные — мок-адаптер с фикстурам
   и `node:24-slim` в Dockerfile.
 - vitest `environment: 'nuxt'` не монтирует серверные роуты `layers/*` — компонентные тесты ходят
   через `registerEndpoint` (образец — `UsersView.test.ts`).
+- Windows: libsql после `close()` держит хэндл sqlite-файла до сборки мусора (prepared statements
+  не финализируются, [libsql-js#228](https://github.com/tursodatabase/libsql-js/issues/228)) —
+  `rmSync` временных каталогов в тестах с БД делайте best-effort (`try/catch`), образец —
+  `server/database/db.test.ts`.
 - Предупреждения YN0002/YN0086 про опциональные peer-зависимости при `yarn install` — норма.
 - `core.hooksPath` пустой сразу после создания проекта — норма: create-nuxt ставит зависимости
   до `git init`, поэтому `prepare: husky` отрабатывает раньше появления `.git`. Запустите
