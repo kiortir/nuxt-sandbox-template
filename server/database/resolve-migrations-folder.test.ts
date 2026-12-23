@@ -32,6 +32,7 @@ describe('resolveMigrationsFolder', () => {
   })
 
   it('если папки нет нигде — бросает с проверенными путями', () => {
-    expect(() => resolveMigrationsFolder({ cwd: emptyRoot })).toThrow(/migrations\/sqlite/)
+    // [\\/] — на Windows resolve() даёт пути с \.
+    expect(() => resolveMigrationsFolder({ cwd: emptyRoot })).toThrow(/migrations[\\/]sqlite/)
   })
 })
