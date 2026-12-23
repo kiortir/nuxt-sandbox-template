@@ -65,6 +65,9 @@ yarn dlx create-nuxt@latest \
 
 cd my-app
 git branch -m main       # без init.defaultBranch создаётся master; коммита нет
+yarn husky               # create-nuxt ставит зависимости ДО git init, поэтому
+                         # prepare:husky отработал впустую (.git ещё не было) —
+                         # ставим хуки до первого коммита
 git add -A && git commit -m "Старт из nuxt-sandbox-template"
 yarn check               # lint + typecheck + tests — зелёный «из коробки»
 yarn dev                 # http://localhost:3000 → лендинг с карточками примеров
@@ -238,6 +241,9 @@ app/features/users. Данные — мок-адаптер с фикстурам
 - vitest `environment: 'nuxt'` не монтирует серверные роуты `layers/*` — компонентные тесты ходят
   через `registerEndpoint` (образец — `UsersView.test.ts`).
 - Предупреждения YN0002/YN0086 про опциональные peer-зависимости при `yarn install` — норма.
+- `core.hooksPath` пустой сразу после создания проекта — норма: create-nuxt ставит зависимости
+  до `git init`, поэтому `prepare: husky` отрабатывает раньше появления `.git`. Запустите
+  `yarn husky` (или повторный `yarn install` при наличии `.git`), см. раздел «Создать проект».
 - `ssr: false`: неизвестный `/api/*` отдаёт SPA-шелл HTML с 200; `POST`-handler отвечает 200
   (нужен 201 — `setResponseStatus(event, 201)`).
 - Typecheck: корневой `tsconfig.json` — solution-style (references на проекты `.nuxt`),
