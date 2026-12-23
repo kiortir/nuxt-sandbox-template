@@ -12,14 +12,25 @@ describe('createDb', () => {
   // декларируют голый LibSQLDatabase; для уборки достаточно close().
   type DbWithClient = LibSQLDatabase & { $client: { close(): void } }
   // Windows: rmSync не удалит каталог с открытым sqlite-файлом (EPERM) —
-  // перед уборкой закрываем всех созданных клиентов.
+  // перед уборкой закрываем всех созданных клиентов (и всё равно уборка на
+  // Windows best-effort: см. комментарий в afterAll).
   const openedClients: DbWithClient[] = []
 
   afterAll(() => {
     for (const db of openedClients) {
       db.$client.close()
     }
-    rmSync(dir, { recursive: true, force: true })
+    // Уборка best-effort: на Windows libsql держит хэндл sqlite-файла и после
+    // close() — до недетерминированного срабатывания финализаторов GC
+    // (prepared statements не финализируются, rmSync ловит EPERM/EBUSY,
+    // ретраи не помогают — https://github.com/tursodatabase/libsql-js/issues/228).
+    // Краснить прогон из-за мусора во временной папке нельзя; на POSIX удаление
+    // открытого файла разрешено и уборка проходит всегда.
+    try {
+      rmSync(dir, { recursive: true, force: true })
+    } catch {
+      // каталог остаётся во временной папке — на состояние проекта не влияет
+    }
   })
 
   it('создаёт родительский каталог файла sqlite и выполняет запрос', async () => {
